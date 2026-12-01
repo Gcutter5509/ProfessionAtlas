@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatStudy, type Profession, PROFESSIONS, SPHERES, TRAITS } from "@/data/professions";
 import { gradient, SPHERE_THEME, SphereArt, textColor } from "./art";
+import { formatKzt } from "@/lib/money";
 import { plainText } from "@/lib/typograf";
 import { useCity } from "./city";
 import { CityMarket, liveSalary, useCityOverview } from "./city-market";
@@ -204,7 +205,7 @@ function ProfessionCard({
               <div className="text-xs text-muted" title={salary.live ? "Медиана по вакансиям hh.kz" : "Оценка по базе"}>
                 {salary.live ? "Зарплата · hh.kz" : "Зарплата · оценка"}
               </div>
-              <div className="font-semibold">~{salary.value} тыс. ₸</div>
+              <div className="font-semibold">~{formatKzt(salary.value * 1000)}</div>
             </div>
             <div className="rounded-lg bg-accent-soft px-3 py-2">
               <div className="text-xs text-muted">Учиться</div>
@@ -338,7 +339,7 @@ function CompareDialog({ slugs, onClose }: { slugs: string[]; onClose: () => voi
             <div key={l}>
               <div className="flex justify-between gap-2 text-xs">
                 <span className="text-muted">{l}</span>
-                <b>{Math.round(p.salary[i] * place.salaryK)} тыс.</b>
+                <b>{formatKzt(p.salary[i] * place.salaryK * 1000, { sign: false })}</b>
               </div>
               <div className="mt-0.5 h-1.5 rounded-full bg-accent-soft">
                 <div

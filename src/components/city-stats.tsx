@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { hhQuery } from "@/data/hh-queries";
 import type { Profession } from "@/data/professions";
 import type { VacancyStats } from "@/lib/hh";
+import { formatKzt } from "@/lib/money";
 import { placeQuery, useCity } from "./city";
 import { MIN_SAMPLE } from "./city-market";
 
@@ -53,7 +54,7 @@ export function CityStats({ p }: { p: Profession }) {
             <div key={b.label}>
               <div className="flex justify-between gap-3 text-sm">
                 <span className={"live" in b ? "font-medium text-accent" : "text-muted"}>{b.label}</span>
-                <span className="shrink-0 font-semibold">{fmt(b.value)} ₸</span>
+                <span className="shrink-0 font-semibold">{formatKzt(b.value, { short: false })}</span>
               </div>
               <div className="mt-1 h-2.5 rounded-full bg-accent-soft">
                 <div

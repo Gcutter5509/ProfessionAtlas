@@ -7,6 +7,7 @@ import { hhQuery } from "@/data/hh-queries";
 import { PROFESSIONS } from "@/data/professions";
 import type { CityOverview, ProfessionMarket } from "@/lib/city-overview";
 import { gradient, SPHERE_THEME } from "./art";
+import { formatKzt } from "@/lib/money";
 import { placeQuery } from "./city";
 
 const fmt = (n: number) => new Intl.NumberFormat("ru-RU").format(Math.round(n));
@@ -111,7 +112,7 @@ export function CityMarket({ place, overview }: { place: Place; overview: Overvi
           items={topPaid.map((m) => ({
             slug: m.slug,
             value: m.median!,
-            text: `${fmt(m.median! / 1000)} тыс. ₸`,
+            text: formatKzt(m.median!),
             share: m.median! / maxPaid,
           }))}
         />

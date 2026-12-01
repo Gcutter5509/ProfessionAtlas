@@ -2,6 +2,7 @@ import { formatStudy, type Profession } from "@/data/professions";
 import { KLIMOV_MAX, KLIMOV_TYPES, type KlimovType, PROFESSION_KLIMOV, klimovVerdict } from "@/data/klimov";
 import type { Place } from "@/data/cities";
 import type { VacancyStats } from "./hh";
+import { formatKzt } from "./money";
 import { google } from "@ai-sdk/google";
 import type { LanguageModel } from "ai";
 
@@ -37,8 +38,9 @@ export const SYSTEM = `Ты — дружелюбный профориентол�
 - Тире ставь только там, где оно действительно нужно; чаще подойдёт запятая, точка или двоеточие.
 - Варьируй длину предложений, короткое после длинного — это нормально.`;
 
+/** n — зарплата из базы в тысячах тенге, k — коэффициент места */
 function fmtK(n: number, k: number) {
-  return `${Math.round(n * k)} тыс. ₸`;
+  return formatKzt(n * k * 1000);
 }
 
 /** Факты о вакансиях для промпта — только то, что реально пришло с hh.kz */
@@ -58,7 +60,7 @@ function vacancyFacts(stats: VacancyStats, place: Place): string {
   }
   const salary =
     stats.medianSalary !== null && stats.withSalary >= 5
-      ? `медиана месячной зарплаты ${Math.round(stats.medianSalary / 1000)} тыс. ₸ (по ${stats.withSalary} вакансиям с указанной зарплатой; ${stats.netCount} из них — «на руки», ${stats.grossCount} — до вычета налогов)`
+      ? `медиана месячной зарплаты ${formatKzt(stats.medianSalary)} (по ${stats.withSalary} вакансиям с указанной зарплатой; ${stats.netCount} из них — «на руки», ${stats.grossCount} — до вычета налогов)`
       : `зарплату указали только в ${stats.withSalary} вакансиях — этого мало для вывода о зарплате`;
   const converted = stats.convertedCount > 0 ? ` Из них ${stats.convertedCount} зарплат были в другой валюте и пересчитаны в тенге по курсу hh.` : "";
   const remote = place.format === "remote" ? ", только удалённая работа" : ", только работа на месте работодателя";
