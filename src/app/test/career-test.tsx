@@ -48,7 +48,7 @@ export function CareerTest() {
     setStep(nextStep);
     if (nextStep === TOTAL) {
       const scores = klimovScores(next);
-      ai.run({ kind: "test", scores, slugs: matchByKlimov(scores).map((m) => m.p.slug), city: place.city.hhId, format: place.format });
+      ai.run({ kind: "test", scores, slugs: matchByKlimov(scores).map((m) => m.p.slug), country: place.country.id, city: place.city.hhId, format: place.format });
     }
   }
 

@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatStudy, type Profession, PROFESSIONS, SPHERES, TRAITS } from "@/data/professions";
 import { gradient, SPHERE_THEME, SphereArt, textColor } from "./art";
-import { formatKzt } from "@/lib/money";
+import { estimate } from "@/data/cities";
+import { formatMoney } from "@/lib/money";
+import { AdBanner } from "./ad-slot";
 import { plainText } from "@/lib/typograf";
 import { useCity } from "./city";
 import { CityMarket, liveSalary, useCityOverview } from "./city-market";
@@ -25,10 +27,10 @@ export function Catalog() {
   const market = overview.data?.ok ? overview.data : null;
   const bySlug = useMemo(() => new Map(market?.professions.map((m) => [m.slug, m])), [market]);
 
-  /** Зарплата для карточки, тыс. ₸: медиана hh.kz, если данных достаточно, иначе оценка по базе */
+  /** Зарплата для карточки в валюте страны: медиана по вакансиям hh, если данных достаточно, иначе оценка по базе */
   const salaryOf = (p: Profession) => {
     const live = liveSalary(bySlug.get(p.slug));
-    return live ? { value: Math.round(live / 1000), live: true } : { value: Math.round(p.salary[1] * place.salaryK), live: false };
+    return live ? { value: live, live: true } : { value: estimate(place, p.salary[1]), live: false };
   };
 
   function toggleCompare(slug: string) {
@@ -52,7 +54,7 @@ export function Catalog() {
             : a.name.localeCompare(b.name, "ru"),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- salaryOf зависит только от bySlug и place
-  }, [q, sphere, sort, bySlug, place.key]);
+  }, [q, sphere, sort, bySlug, place.key, place.kztRate]);
 
   return (
     <div className="space-y-5">
@@ -88,11 +90,13 @@ export function Catalog() {
 
       <CityMarket place={place} overview={overview} />
 
+      <AdBanner id="catalog-middle" />
+
       <Roulette />
 
       <p className="text-sm text-muted">
         Найдено: {list.length}. Зарплаты и вакансии — <b className="text-foreground">{place.where}</b>: медиана по
-        вакансиям hh.kz, а где их мало — оценка для опытного специалиста. Отметь до трёх профессий кнопкой «Сравнить», чтобы
+        вакансиям {place.country.site}, а где их мало — оценка для опытного специалиста. Отметь до трёх профессий кнопкой «Сравнить», чтобы
         увидеть их рядом.
       </p>
 
@@ -102,6 +106,8 @@ export function Catalog() {
             key={p.slug}
             p={p}
             salary={salaryOf(p)}
+            currency={place.currency}
+            site={place.country.site}
             vacancies={overview.loading ? undefined : (bySlug.get(p.slug)?.found ?? null)}
             selected={compare.includes(p.slug)}
             onCompare={() => toggleCompare(p.slug)}
@@ -175,11 +181,16 @@ function ProfessionCard({
   p,
   salary,
   vacancies,
+  currency,
+  site,
   selected,
   onCompare,
 }: {
   p: Profession;
   salary: { value: number; live: boolean };
+  /** Валюта страны и сайт hh — для подписей */
+  currency: string;
+  site: string;
   /** undefined — ещё загружаем, null — нет данных */
   vacancies?: number | null;
   selected: boolean;
@@ -202,10 +213,10 @@ function ProfessionCard({
           <p className="mt-2 flex-1 text-sm text-muted">{p.short}</p>
           <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
             <div className="rounded-lg bg-accent-soft px-3 py-2">
-              <div className="text-xs text-muted" title={salary.live ? "Медиана по вакансиям hh.kz" : "Оценка по базе"}>
-                {salary.live ? "Зарплата · hh.kz" : "Зарплата · оценка"}
+              <div className="text-xs text-muted" title={salary.live ? `Медиана по вакансиям ${site}` : "Оценка по базе"}>
+                {salary.live ? `Зарплата · ${site}` : "Зарплата · оценка"}
               </div>
-              <div className="font-semibold">~{formatKzt(salary.value * 1000)}</div>
+              <div className="font-semibold">~{formatMoney(salary.value, currency)}</div>
             </div>
             <div className="rounded-lg bg-accent-soft px-3 py-2">
               <div className="text-xs text-muted">Учиться</div>
@@ -220,7 +231,7 @@ function ProfessionCard({
                 "Сейчас нет вакансий в этом городе"
               ) : (
                 <>
-                  Вакансий на hh.kz: <b className="text-foreground">{vacancies.toLocaleString("ru-RU")}</b>
+                  Вакансий на {site}: <b className="text-foreground">{vacancies.toLocaleString("ru-RU")}</b>
                 </>
               )}
             </div>
@@ -339,7 +350,7 @@ function CompareDialog({ slugs, onClose }: { slugs: string[]; onClose: () => voi
             <div key={l}>
               <div className="flex justify-between gap-2 text-xs">
                 <span className="text-muted">{l}</span>
-                <b>{formatKzt(p.salary[i] * place.salaryK * 1000, { sign: false })}</b>
+                <b>{formatMoney(estimate(place, p.salary[i]), place.currency)}</b>
               </div>
               <div className="mt-0.5 h-1.5 rounded-full bg-accent-soft">
                 <div
@@ -416,7 +427,7 @@ function AskAnyProfession({ initial }: { initial: string }) {
         className="mt-3 flex flex-col gap-2 sm:flex-row"
         onSubmit={(e) => {
           e.preventDefault();
-          if (value.trim()) ai.run({ kind: "free", name: value, city: place.city.hhId, format: place.format });
+          if (value.trim()) ai.run({ kind: "free", name: value, country: place.country.id, city: place.city.hhId, format: place.format });
         }}
       >
         <input

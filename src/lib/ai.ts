@@ -2,7 +2,8 @@ import { formatStudy, type Profession } from "@/data/professions";
 import { KLIMOV_MAX, KLIMOV_TYPES, type KlimovType, PROFESSION_KLIMOV, klimovVerdict } from "@/data/klimov";
 import type { Place } from "@/data/cities";
 import type { VacancyStats } from "./hh";
-import { formatKzt } from "./money";
+import { estimate } from "@/data/cities";
+import { CURRENCIES, formatMoney } from "./money";
 import { google } from "@ai-sdk/google";
 import type { LanguageModel } from "ai";
 
@@ -21,9 +22,9 @@ export function getModel(): LanguageModel | null {
   return null;
 }
 
-export const SYSTEM = `Ты — дружелюбный профориентолог для выпускников школ Казахстана (15–18 лет).
+export const SYSTEM = `Ты — дружелюбный профориентолог для выпускников школ (15–18 лет). Страна школьника указана в запросе.
 Пиши по-русски, простым живым языком, обращайся на «ты».
-Опирайся на реалии Казахстана: ЕНТ, гранты, колледжи (ТиПО), вузы РК, местные компании и зарплаты в тенге.
+Опирайся на реалии страны школьника: её систему поступления и экзамены (в Казахстане — ЕНТ, гранты, колледжи ТиПО, вузы РК; в других странах — их аналоги), местные вузы, колледжи, компании и зарплаты в валюте этой страны.
 Не выдумывай цифры, названия, источники и статистику. Если не уверен — дай диапазон и пометь его как примерный, а если данных нет, так и скажи.
 Форматируй ответ в Markdown: заголовки «## », списки «- », выделение **жирным**. Не используй таблицы и эмодзи.
 
@@ -38,38 +39,38 @@ export const SYSTEM = `Ты — дружелюбный профориентол�
 - Тире ставь только там, где оно действительно нужно; чаще подойдёт запятая, точка или двоеточие.
 - Варьируй длину предложений, короткое после длинного — это нормально.`;
 
-/** n — зарплата из базы в тысячах тенге, k — коэффициент места */
-function fmtK(n: number, k: number) {
-  return formatKzt(n * k * 1000);
+/** Оценка из базы (тыс. тенге, уровень Алматы) — в валюте места */
+function fmtK(place: Place, base: number) {
+  return formatMoney(estimate(place, base), place.currency);
 }
 
-/** Факты о вакансиях для промпта — только то, что реально пришло с hh.kz */
 /** Кто и где ищет работу — строка для промпта */
 function placeLine(place: Place): string {
+  const country = `Страна школьника: ${place.country.name}.`;
   if (place.format === "remote") {
-    return "Школьник смотрит удалённую работу: вакансии из всех стран, где работает hh, город не важен.";
+    return `${country} Он смотрит удалённую работу: вакансии из всех стран, где работает hh, город не важен.`;
   }
-  if (place.areaId === "40") return "Школьник готов работать в любом городе Казахстана: данные по всей стране.";
-  return `Город школьника: ${place.name}.`;
+  if (place.areaId === place.country.id) return `${country} Он готов работать в любом городе страны: данные по всей стране.`;
+  return `${country} Город: ${place.name}.`;
 }
 
 function vacancyFacts(stats: VacancyStats, place: Place): string {
   if (!stats.ok) {
-    const why = stats.reason === "no_query" ? stats.message : "данные hh.kz сейчас недоступны.";
-    return `Данных о вакансиях нет: ${why} Не называй число вакансий и не ссылайся на hh.kz.`;
+    const why = stats.reason === "no_query" ? stats.message : `данные ${place.country.site} сейчас недоступны.`;
+    return `Данных о вакансиях нет: ${why} Не называй число вакансий и не ссылайся на hh.`;
   }
   const salary =
     stats.medianSalary !== null && stats.withSalary >= 5
-      ? `медиана месячной зарплаты ${formatKzt(stats.medianSalary)} (по ${stats.withSalary} вакансиям с указанной зарплатой; ${stats.netCount} из них — «на руки», ${stats.grossCount} — до вычета налогов)`
+      ? `медиана месячной зарплаты ${formatMoney(stats.medianSalary, stats.currency)} (по ${stats.withSalary} вакансиям с указанной зарплатой; ${stats.netCount} из них — «на руки», ${stats.grossCount} — до вычета налогов)`
       : `зарплату указали только в ${stats.withSalary} вакансиях — этого мало для вывода о зарплате`;
-  const converted = stats.convertedCount > 0 ? ` Из них ${stats.convertedCount} зарплат были в другой валюте и пересчитаны в тенге по курсу hh.` : "";
+  const converted = stats.convertedCount > 0 ? ` Из них ${stats.convertedCount} зарплат были в другой валюте и пересчитаны ${CURRENCIES[place.currency].inName} по курсу hh.` : "";
   const remote = place.format === "remote" ? ", только удалённая работа" : ", только работа на месте работодателя";
-  return `Данные hh.kz ${place.where} (поиск по названию вакансии${remote}): сейчас открыто ${stats.found} вакансий; ${salary}.${converted}`;
+  return `Данные ${place.country.site} ${place.where} (поиск по названию вакансии${remote}): сейчас открыто ${stats.found} вакансий; ${salary}.${converted}`;
 }
 
 export function professionPrompt(p: Profession, place: Place, stats: VacancyStats) {
   const liveLine = `${vacancyFacts(stats, place)}
-Правило про вакансии: о числе вакансий и зарплатах по вакансиям говори только этими цифрами и называй источник (hh.kz). Не придумывай другие числа вакансий, названия работодателей, проценты и тренды спроса. Оценку зарплаты из базы называй оценкой.`;
+Правило про вакансии: о числе вакансий и зарплатах по вакансиям говори только этими цифрами и называй источник (${place.country.site}). Не придумывай другие числа вакансий, названия работодателей, проценты и тренды спроса. Оценку зарплаты из базы называй оценкой.`;
   return `Расскажи школьнику о профессии «${p.name}» так, чтобы он понял, подходит ли она ему. ${placeLine(place)}
 
 Справка из нашей базы:
@@ -77,9 +78,9 @@ export function professionPrompt(p: Profession, place: Place, stats: VacancyStat
 - Коротко: ${p.short}
 - Польза: ${p.benefit}
 - Обучение: ${p.study.path} (минимум ${formatStudy(p.study.years)})
-- ЕНТ: ${p.ent}
+- Профильные предметы ЕНТ (Казахстан; в других странах подбери аналог по системе поступления): ${p.ent}
 - Навыки: ${p.skills.join(", ")}
-- Оценка зарплаты (${place.name}): начинающий ~${fmtK(p.salary[0], place.salaryK)}, опытный ~${fmtK(p.salary[1], place.salaryK)}, эксперт ~${fmtK(p.salary[2], place.salaryK)}
+- Грубая оценка зарплаты (${place.name}): начинающий ~${fmtK(place, p.salary[0])}, опытный ~${fmtK(place, p.salary[1])}, эксперт ~${fmtK(place, p.salary[2])}
 - Где работать: ${p.workplaces.join(", ")}
 ${liveLine}
 
@@ -87,7 +88,7 @@ ${liveLine}
 ## Чем занимается
 ## Как проходит рабочий день
 ## Чем полезна людям
-## Как стать — путь после школы в Казахстане
+## Как стать — путь после школы (${place.country.name})
 ## Какие качества и навыки нужны
 ## Зарплата и перспективы ${place.where}
 ## Плюсы и минусы
@@ -95,16 +96,16 @@ ${liveLine}
 }
 
 export function freeProfessionPrompt(name: string, place: Place) {
-  return `Расскажи школьнику о профессии «${name}». Школьник из Казахстана. ${placeLine(place)}
+  return `Расскажи школьнику о профессии «${name}». ${placeLine(place)}
 Если такой профессии не существует или запрос не про профессию — вежливо скажи об этом в одном абзаце и предложи похожие реальные профессии.
 У нас нет данных о вакансиях по этой профессии: не называй число вакансий, названия работодателей и статистику спроса.
 
 Структура ответа (кратко, 300–450 слов):
 ## Чем занимается
 ## Чем полезна людям
-## Как стать — путь после школы в Казахстане (колледж/вуз, примерный срок обучения, предметы ЕНТ)
+## Как стать — путь после школы (${place.country.name}: колледж/вуз, примерный срок обучения, вступительные экзамены)
 ## Какие качества и навыки нужны
-## Примерная зарплата в Казахстане (диапазон, пометь как ориентир)
+## Примерная зарплата (${place.country.name}, ${CURRENCIES[place.currency].inName}; диапазон, пометь как ориентир)
 ## Плюсы и минусы
 ## Попробуй уже сейчас — 2–4 конкретных шага`;
 }
@@ -137,15 +138,15 @@ ${p.tasks.map((t) => `- ${t}`).join("\n")}
 ${p.benefit}
 
 ## Как стать
-${p.study.path}. Предметы ЕНТ: **${p.ent}**.
+${p.study.path}. Предметы ЕНТ${place.country.id === "40" ? "" : " (для поступления в Казахстане)"}: **${p.ent}**.
 
 ## Какие навыки нужны
 ${p.skills.map((s) => `- ${s}`).join("\n")}
 
 ## Зарплата ${place.where} (оценка)
-- Начинающий: ~${fmtK(p.salary[0], place.salaryK)}
-- Опытный: ~${fmtK(p.salary[1], place.salaryK)}
-- Эксперт: ~${fmtK(p.salary[2], place.salaryK)}
+- Начинающий: ~${fmtK(place, p.salary[0])}
+- Опытный: ~${fmtK(place, p.salary[1])}
+- Эксперт: ~${fmtK(place, p.salary[2])}
 
 ## Где работать
 ${p.workplaces.map((w) => `- ${w}`).join("\n")}

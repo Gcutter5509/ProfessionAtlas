@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { Place } from "@/data/cities";
+import { type Place, placeQuery } from "@/data/cities";
 import { hhQuery } from "@/data/hh-queries";
 import { PROFESSIONS } from "@/data/professions";
 import type { CityOverview, ProfessionMarket } from "@/lib/city-overview";
 import { gradient, SPHERE_THEME } from "./art";
-import { formatKzt } from "@/lib/money";
-import { placeQuery } from "./city";
+import { CURRENCIES, formatMoney } from "@/lib/money";
 
 const fmt = (n: number) => new Intl.NumberFormat("ru-RU").format(Math.round(n));
 const NAME = new Map(PROFESSIONS.map((p) => [p.slug, p]));
@@ -42,14 +41,21 @@ export function useCityOverview(place: Place): OverviewState {
 
 export function CityMarket({ place, overview }: { place: Place; overview: OverviewState }) {
   const { loading, data } = overview;
-  const title = place.format === "remote" ? "Рынок удалённой работы" : place.areaId === "40" ? "Рынок труда: весь Казахстан" : `Рынок труда: ${place.name}`;
+  const site = place.country.site;
+  const wholeCountry = place.areaId === place.country.id;
+  const title =
+    place.format === "remote"
+      ? "Рынок удалённой работы"
+      : wholeCountry
+        ? `Рынок труда: ${place.country.name}, все города`
+        : `Рынок труда: ${place.name}`;
 
   if (loading) {
     return (
       <section className="rounded-2xl border border-line bg-card p-5">
         <h2 className="text-lg font-semibold">{title}</h2>
         <p className="mt-1 text-sm text-muted">
-          Собираем вакансии hh.kz по {SEARCHED} профессиям — в первый раз это может занять до 15 секунд…
+          Собираем вакансии {site} по {SEARCHED} профессиям — в первый раз это может занять до 15 секунд…
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {[0, 1, 2].map((i) => (
@@ -66,8 +72,8 @@ export function CityMarket({ place, overview }: { place: Place; overview: Overvi
         <h2 className="text-lg font-semibold">{title}</h2>
         <p className="mt-1 text-muted">
           {data?.ok === false && data.reason === "no_token"
-            ? "Подключение к API hh.kz не настроено — показываем оценки зарплат по нашей базе."
-            : "Не удалось получить вакансии с hh.kz — показываем оценки зарплат по нашей базе."}
+            ? `Подключение к API ${site} не настроено — показываем оценки зарплат по нашей базе.`
+            : `Не удалось получить вакансии с ${site} — показываем оценки зарплат по нашей базе.`}
         </p>
       </section>
     );
@@ -92,7 +98,7 @@ export function CityMarket({ place, overview }: { place: Place; overview: Overvi
     <section className="rounded-2xl border border-line bg-card p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">{title}</h2>
-        <span className="text-xs text-muted">вакансии hh.kz на {time}</span>
+        <span className="text-xs text-muted">вакансии {site} на {time}</span>
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -108,11 +114,11 @@ export function CityMarket({ place, overview }: { place: Place; overview: Overvi
         />
         <Ranking
           title="Самые высокие зарплаты"
-          hint={`медиана месячных зарплат в тенге, только где зарплату указали в ${MIN_SAMPLE}+ вакансиях`}
+          hint={`медиана месячных зарплат ${CURRENCIES[place.currency].inName}, только где зарплату указали в ${MIN_SAMPLE}+ вакансиях`}
           items={topPaid.map((m) => ({
             slug: m.slug,
             value: m.median!,
-            text: formatKzt(m.median!),
+            text: formatMoney(m.median!, data.currency),
             share: m.median! / maxPaid,
           }))}
         />
@@ -121,7 +127,8 @@ export function CityMarket({ place, overview }: { place: Place; overview: Overvi
       <div className="mt-5 space-y-2 text-xs text-muted">
         {none.length > 0 && (
           <p>
-            Сейчас нет вакансий на hh.kz {place.format === "remote" ? "на удалёнке" : place.areaId === "40" ? "в Казахстане" : "в этом городе"}: {none.map((m) => NAME.get(m.slug)?.name).filter(Boolean).join(", ")}.
+            Сейчас нет вакансий на {site}{" "}
+            {place.format === "remote" ? "на удалёнке" : wholeCountry ? `по всей стране (${place.country.name})` : "в этом городе"}: {none.map((m) => NAME.get(m.slug)?.name).filter(Boolean).join(", ")}.
           </p>
         )}
         {data.skipped.length > 0 && (
@@ -132,7 +139,7 @@ export function CityMarket({ place, overview }: { place: Place; overview: Overvi
         )}
         {data.failed.length > 0 && (
           <p>
-            hh.kz не ответил по профессиям: {data.failed.map((s) => NAME.get(s)?.name).filter(Boolean).join(", ")}. Попробуй
+            {site} не ответил по профессиям: {data.failed.map((s) => NAME.get(s)?.name).filter(Boolean).join(", ")}. Попробуй
             обновить страницу позже.
           </p>
         )}
@@ -141,7 +148,7 @@ export function CityMarket({ place, overview }: { place: Place; overview: Overvi
           учителей, и у преподавателей английского. Зарплаты — как указали работодатели: часть «на руки», часть до вычета
           налогов. Оплата за смену, час или вахту в расчёт не входит.
           {place.format === "remote"
-            ? " Удалённые вакансии — из всех стран, где работает hh; зарплаты в рублях, долларах и других валютах пересчитаны в тенге по курсу hh."
+            ? ` Удалённые вакансии — из всех стран, где работает hh; зарплаты в других валютах пересчитаны ${CURRENCIES[place.currency].inName} по курсу hh.`
             : " Здесь только работа на месте работодателя (включая гибрид и разъездную), без полностью удалённой."}
         </p>
       </div>

@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { hhQuery } from "@/data/hh-queries";
 import type { Profession } from "@/data/professions";
 import type { VacancyStats } from "@/lib/hh";
-import { formatKzt } from "@/lib/money";
-import { placeQuery, useCity } from "./city";
+import { estimate, placeQuery } from "@/data/cities";
+import { CURRENCIES, formatMoney } from "@/lib/money";
+import { useCity } from "./city";
 import { MIN_SAMPLE } from "./city-market";
 
 const fmt = (n: number) => new Intl.NumberFormat("ru-RU").format(Math.round(n));
@@ -31,14 +32,15 @@ export function CityStats({ p }: { p: Profession }) {
     };
   }, [p.slug, qs, key]);
 
-  const est = p.salary.map((s) => s * 1000 * place.salaryK);
+  const est = p.salary.map((s) => estimate(place, s));
+  const site = place.country.site;
   const live = stats?.ok ? stats : null;
   const liveMedian = live && live.medianSalary !== null && live.withSalary >= MIN_SAMPLE ? live.medianSalary : null;
   const bars = [
     { label: "Начинающий (0–1 год), оценка", value: est[0] },
     { label: "Опытный (2–5 лет), оценка", value: est[1] },
     { label: "Эксперт (5+ лет), оценка", value: est[2] },
-    ...(liveMedian ? [{ label: "Медиана по вакансиям hh.kz", value: liveMedian, live: true }] : []),
+    ...(liveMedian ? [{ label: `Медиана по вакансиям ${site}`, value: liveMedian, live: true }] : []),
   ];
   const max = Math.max(...bars.map((b) => b.value));
 
@@ -47,14 +49,14 @@ export function CityStats({ p }: { p: Profession }) {
       <section className="rounded-2xl border border-line bg-card p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-lg font-semibold">Зарплата {place.where}</h2>
-          <span className="text-xs text-muted">₸ в месяц</span>
+          <span className="text-xs text-muted">{CURRENCIES[place.currency].sign} в месяц</span>
         </div>
         <div className="mt-4 space-y-3">
           {bars.map((b) => (
             <div key={b.label}>
               <div className="flex justify-between gap-3 text-sm">
                 <span className={"live" in b ? "font-medium text-accent" : "text-muted"}>{b.label}</span>
-                <span className="shrink-0 font-semibold">{formatKzt(b.value, { short: false })}</span>
+                <span className="shrink-0 font-semibold">{formatMoney(b.value, place.currency, { short: false })}</span>
               </div>
               <div className="mt-1 h-2.5 rounded-full bg-accent-soft">
                 <div
@@ -68,14 +70,17 @@ export function CityStats({ p }: { p: Profession }) {
         <div className="mt-3 space-y-1 text-xs text-muted">
           <p>
             Оценка по уровням опыта — из нашей базы
-            {place.format === "remote" ? " (уровень Алматы)" : place.areaId === "40" ? " (в среднем по стране)" : " с поправкой на город"}, это не
+            {place.areaId === place.city.hhId && place.format === "onsite" && place.areaId !== place.country.id
+              ? " с поправкой на город"
+              : " в среднем по стране"}
+            {place.currency !== "KZT" ? ", пересчитана по уровню зарплат и курсу валют" : ""}, это не
             данные вакансий.
           </p>
           {live && liveMedian && (
             <p>
-              Медиана посчитана по {live.withSalary} из {live.sampled} последних вакансий hh.kz, где указана месячная
+              Медиана посчитана по {live.withSalary} из {live.sampled} последних вакансий {site}, где указана месячная
               зарплата (середина вилки или единственная граница).
-              {live.convertedCount > 0 ? ` ${live.convertedCount} из них — в другой валюте, пересчитаны в тенге по курсу hh.` : ""} Из них «на руки» — {live.netCount}, до вычета
+              {live.convertedCount > 0 ? ` ${live.convertedCount} из них — в другой валюте, пересчитаны ${CURRENCIES[place.currency].inName} по курсу hh.` : ""} Из них «на руки» — {live.netCount}, до вычета
               налогов — {live.grossCount}
               {live.withSalary - live.netCount - live.grossCount > 0
                 ? `, без пометки — ${live.withSalary - live.netCount - live.grossCount}`
@@ -85,7 +90,7 @@ export function CityStats({ p }: { p: Profession }) {
           )}
           {live && !liveMedian && (
             <p>
-              По вакансиям hh.kz медиану не считаем: месячную зарплату указали только в {live.withSalary} из{" "}
+              По вакансиям {site} медиану не считаем: месячную зарплату указали только в {live.withSalary} из{" "}
               {live.sampled} последних вакансий, нужно хотя бы {MIN_SAMPLE}.
             </p>
           )}
@@ -97,7 +102,7 @@ export function CityStats({ p }: { p: Profession }) {
           <h2 className="text-lg font-semibold">{place.format === "remote" ? "Удалённые вакансии" : `Вакансии ${place.where}`}</h2>
           {stats?.searchUrl && (
             <a href={stats.searchUrl} target="_blank" rel="noreferrer" className="text-sm text-accent hover:underline">
-              Этот поиск на hh.kz →
+              Этот поиск на {site} →
             </a>
           )}
         </div>
@@ -110,7 +115,7 @@ export function CityStats({ p }: { p: Profession }) {
               {stats?.ok === false && stats.reason === "no_query"
                 ? stats.message
                 : stats?.ok === false && stats.reason === "no_token"
-                  ? "Подключение к API hh.kz не настроено."
+                  ? `Подключение к API ${site} не настроено.`
                   : `Не удалось получить вакансии${stats?.ok === false ? `: ${stats.message}` : ""}.`}
             </p>
             <p>
@@ -122,7 +127,7 @@ export function CityStats({ p }: { p: Profession }) {
         {live && (
           <>
             <p className="mt-1 text-sm text-muted">
-              Открытых вакансий на hh.kz: <b className="text-foreground">{fmt(live.found)}</b> на {date(live.fetchedAt)}
+              Открытых вакансий на {site}: <b className="text-foreground">{fmt(live.found)}</b> на {date(live.fetchedAt)}
               {place.format === "remote" ? " · удалённо, все страны hh" : " · на месте работодателя"}
               {q.query !== null && <> · ищем в названии вакансии: {q.label}</>}
             </p>

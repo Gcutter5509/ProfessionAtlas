@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import Link from "next/link";
 import "./globals.css";
+import { AdBanner, AdRails } from "@/components/ad-slot";
 import { CityProvider } from "@/components/city";
 import { CitySelect } from "@/components/city-select";
 
@@ -10,7 +11,7 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin", "cyrillic"] }
 export const metadata: Metadata = {
   title: "Атлас профессий — выбери, кем стать",
   description:
-    "Профориентация для выпускников Казахстана: профессии, зарплаты по городам, вакансии hh.kz, срок обучения и тест.",
+    "Профориентация для выпускников: профессии, зарплаты по городам Казахстана, России и соседних стран, вакансии hh, срок обучения и тест.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -18,7 +19,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="ru" className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">
         <CityProvider>
-          <header className="sticky top-0 z-20 border-b border-line bg-card/90 backdrop-blur">
+          <header className="z-20 border-b sm:sticky sm:top-0 border-line bg-card/90 backdrop-blur">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 sm:py-3">
               <Link href="/" className="whitespace-nowrap text-base font-bold tracking-tight sm:text-lg">
                 Атлас профессий
@@ -33,9 +34,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </nav>
             </div>
           </header>
+          <AdRails />
           <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-6 sm:py-8">{children}</main>
+          <div className="px-4 pb-6">
+            <AdBanner id="bottom" />
+          </div>
           <footer className="border-t border-line px-4 py-6 text-center text-xs text-muted">
-            Зарплаты — ориентир: живые данные hh.kz или оценка по базе. Проверяй информацию на сайтах вузов и работодателей.
+            Зарплаты — ориентир: живые данные hh или оценка по базе. Проверяй информацию на сайтах вузов и работодателей.
           </footer>
         </CityProvider>
       </body>

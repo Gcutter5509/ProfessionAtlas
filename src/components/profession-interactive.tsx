@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { formatStudy, type Profession, TRAITS } from "@/data/professions";
 import { gradient, SPHERE_THEME } from "./art";
-import { formatKzt } from "@/lib/money";
+import { estimate } from "@/data/cities";
+import { formatMoney } from "@/lib/money";
 import { useCity } from "./city";
 
 /** Путь к профессии по шагам: школа → учёба → первая работа → опыт → эксперт */
@@ -11,7 +12,7 @@ export function CareerPath({ p }: { p: Profession }) {
   const { place } = useCity();
   const [active, setActive] = useState(0);
   const theme = SPHERE_THEME[p.sphere];
-  const k = (i: number) => formatKzt(p.salary[i] * place.salaryK * 1000);
+  const k = (i: number) => formatMoney(estimate(place, p.salary[i]), place.currency);
 
   const steps = [
     { title: "Школа", when: "10–11 класс", head: "Готовься к ЕНТ", body: `Профильные предметы: ${p.ent}. Чем выше баллы, тем больше шансов на грант.` },

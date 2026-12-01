@@ -12,7 +12,7 @@ export function AiDescription({ slug, name }: { slug: string; name: string }) {
 
   // Описание генерируется сразу при открытии профессии и при смене города
   useEffect(() => {
-    run({ kind: "profession", slug, city: place.city.hhId, format: place.format });
+    run({ kind: "profession", slug, country: place.country.id, city: place.city.hhId, format: place.format });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, place.key]);
 
@@ -21,7 +21,7 @@ export function AiDescription({ slug, name }: { slug: string; name: string }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">ИИ-гид: «{name}» {place.where}</h2>
         <button
-          onClick={() => run({ kind: "profession", slug, city: place.city.hhId, format: place.format })}
+          onClick={() => run({ kind: "profession", slug, country: place.country.id, city: place.city.hhId, format: place.format })}
           disabled={ai.loading}
           className="rounded-lg border border-line px-3 py-1 text-sm hover:border-accent disabled:opacity-50"
         >

@@ -10,13 +10,14 @@ import {
   testPrompt,
 } from "@/lib/ai";
 import { generateCached, pauseAfterError } from "@/lib/ai-cache";
-import { getProfessionVacancies } from "@/lib/hh";
+import { getProfessionVacancies, getRates } from "@/lib/hh";
 import { typoMarkdown } from "@/lib/typograf";
 
+type PlaceParams = { country?: string; city?: string; format?: string };
 type Body =
-  | { kind: "profession"; slug: string; city?: string; format?: string }
-  | { kind: "free"; name: string; city?: string; format?: string }
-  | { kind: "test"; scores: Record<KlimovType, number>; slugs: string[]; city?: string; format?: string };
+  | ({ kind: "profession"; slug: string } & PlaceParams)
+  | ({ kind: "free"; name: string } & PlaceParams)
+  | ({ kind: "test"; scores: Record<KlimovType, number>; slugs: string[] } & PlaceParams);
 
 /** Ответ — Markdown, поэтому типографируем его построчно, не трогая маркеры */
 function plain(text: string, status = 200) {
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
   } catch {
     return plain("Некорректный запрос", 400);
   }
-  const place = getPlace(body.city, body.format);
+  const place = getPlace(body.country, body.city, body.format, (await getRates()) ?? undefined);
 
   let prompt: string;
   let fallback: string;

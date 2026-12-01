@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AdBanner } from "@/components/ad-slot";
 import { AiDescription } from "@/components/ai-description";
 import { accentVars, SPHERE_THEME, SphereArt } from "@/components/art";
 import { CityStats } from "@/components/city-stats";
@@ -64,6 +65,8 @@ export default async function ProfessionPage({ params }: PageProps<"/professions
         </div>
         <AiDescription slug={p.slug} name={p.name} />
       </div>
+
+      <AdBanner id="profession-middle" />
 
       {similar.length > 0 && (
         <section>
