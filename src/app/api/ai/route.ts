@@ -1,4 +1,4 @@
-import { findCity } from "@/data/cities";
+import { getPlace } from "@/data/cities";
 import { KLIMOV_KEYS, KLIMOV_MAX, type KlimovType } from "@/data/klimov";
 import { getProfession, type Profession } from "@/data/professions";
 import {
@@ -14,9 +14,9 @@ import { getProfessionVacancies } from "@/lib/hh";
 import { typoMarkdown } from "@/lib/typograf";
 
 type Body =
-  | { kind: "profession"; slug: string; city?: string }
-  | { kind: "free"; name: string; city?: string }
-  | { kind: "test"; scores: Record<KlimovType, number>; slugs: string[]; city?: string };
+  | { kind: "profession"; slug: string; city?: string; format?: string }
+  | { kind: "free"; name: string; city?: string; format?: string }
+  | { kind: "test"; scores: Record<KlimovType, number>; slugs: string[]; city?: string; format?: string };
 
 /** Ответ — Markdown, поэтому типографируем его построчно, не трогая маркеры */
 function plain(text: string, status = 200) {
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   } catch {
     return plain("Некорректный запрос", 400);
   }
-  const city = findCity(body.city);
+  const place = getPlace(body.city, body.format);
 
   let prompt: string;
   let fallback: string;
@@ -38,14 +38,14 @@ export async function POST(request: Request) {
   if (body.kind === "profession") {
     const p = getProfession(body.slug);
     if (!p) return plain("Профессия не найдена", 404);
-    const stats = await getProfessionVacancies(p.slug, city.hhId);
-    prompt = professionPrompt(p, city, stats);
-    fallback = fallbackProfession(p, city);
+    const stats = await getProfessionVacancies(p.slug, place);
+    prompt = professionPrompt(p, place, stats);
+    fallback = fallbackProfession(p, place);
   } else if (body.kind === "free") {
     // нормализуем название, чтобы «Пилот» и « пилот » попадали в один кэш
     const name = String(body.name ?? "").trim().replace(/\s+/g, " ").toLowerCase().slice(0, 80);
     if (name.length < 2) return plain("Введите название профессии", 400);
-    prompt = freeProfessionPrompt(name, city);
+    prompt = freeProfessionPrompt(name, place);
     fallback = `## ${name}\n\nПопробуй найти похожую профессию в каталоге.\n\n*ИИ-описание недоступно: на сервере не настроен ключ ИИ (GOOGLE_GENERATIVE_AI_API_KEY).*`;
   } else if (body.kind === "test") {
     const scores = Object.fromEntries(
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
       .map(getProfession)
       .filter((p): p is Profession => Boolean(p));
     if (!top.length) return plain("Нет профессий для объяснения", 400);
-    prompt = testPrompt(scores, top, city);
+    prompt = testPrompt(scores, top, place);
     fallback = fallbackTest(scores, top);
   } else {
     return plain("Неизвестный тип запроса", 400);

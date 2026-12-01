@@ -7,10 +7,10 @@ import { useCity } from "./city";
 
 /** Путь к профессии по шагам: школа → учёба → первая работа → опыт → эксперт */
 export function CareerPath({ p }: { p: Profession }) {
-  const { city } = useCity();
+  const { place } = useCity();
   const [active, setActive] = useState(0);
   const theme = SPHERE_THEME[p.sphere];
-  const k = (i: number) => `${Math.round(p.salary[i] * city.salaryK)} тыс. ₸`;
+  const k = (i: number) => `${Math.round(p.salary[i] * place.salaryK)} тыс. ₸`;
 
   const steps = [
     { title: "Школа", when: "10–11 класс", head: "Готовься к ЕНТ", body: `Профильные предметы: ${p.ent}. Чем выше баллы, тем больше шансов на грант.` },
@@ -30,7 +30,7 @@ export function CareerPath({ p }: { p: Profession }) {
     <section className="reveal rounded-2xl border border-line bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">Путь к профессии</h2>
-        <span className="text-xs text-muted">Нажимай на шаги · зарплата для города {city.name}</span>
+        <span className="text-xs text-muted">Нажимай на шаги · зарплата {place.where}</span>
       </div>
 
       <ol className="relative mt-5 grid grid-cols-5 gap-1">

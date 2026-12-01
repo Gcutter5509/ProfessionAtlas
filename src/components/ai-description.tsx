@@ -6,22 +6,22 @@ import { Markdown } from "./markdown";
 import { useAiStream } from "./use-ai-stream";
 
 export function AiDescription({ slug, name }: { slug: string; name: string }) {
-  const { city } = useCity();
+  const { place } = useCity();
   const ai = useAiStream();
   const { run } = ai;
 
   // Описание генерируется сразу при открытии профессии и при смене города
   useEffect(() => {
-    run({ kind: "profession", slug, city: city.hhId });
+    run({ kind: "profession", slug, city: place.city.hhId, format: place.format });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slug, city.hhId]);
+  }, [slug, place.key]);
 
   return (
     <section className="min-w-0 rounded-2xl border border-accent/40 bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">ИИ-гид: «{name}» в городе {city.name}</h2>
+        <h2 className="text-lg font-semibold">ИИ-гид: «{name}» {place.where}</h2>
         <button
-          onClick={() => run({ kind: "profession", slug, city: city.hhId })}
+          onClick={() => run({ kind: "profession", slug, city: place.city.hhId, format: place.format })}
           disabled={ai.loading}
           className="rounded-lg border border-line px-3 py-1 text-sm hover:border-accent disabled:opacity-50"
         >

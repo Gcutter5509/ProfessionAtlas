@@ -36,9 +36,52 @@ const CITY_LIST: City[] = [
 /** Города по алфавиту */
 export const CITIES: City[] = [...CITY_LIST].sort((a, b) => a.name.localeCompare(b.name, "ru"));
 
+/** Все города сразу: в API hh это регион «Казахстан» (id 40) */
+export const ALL_CITIES: City = { hhId: "40", name: "Все города", salaryK: 0.9 };
+
 /** По умолчанию — Алматы */
 export const DEFAULT_CITY = CITIES.find((c) => c.hhId === "160")!;
 
 export function findCity(hhId: string | null | undefined): City {
+  if (hhId === ALL_CITIES.hhId) return ALL_CITIES;
   return CITIES.find((c) => c.hhId === hhId) ?? DEFAULT_CITY;
+}
+
+/**
+ * Формат работы:
+ * onsite — на месте работодателя (включая гибрид и разъездную), ищем в выбранном городе или по всему Казахстану;
+ * remote — удалённо, ищем по всем странам, где работает hh, город не важен.
+ */
+export type WorkFormat = "onsite" | "remote";
+
+export function parseFormat(v: string | null | undefined): WorkFormat {
+  return v === "remote" ? "remote" : "onsite";
+}
+
+/** Где ищем работу: город (или весь Казахстан) + формат работы */
+export type Place = {
+  /** Уникальный ключ — для кэша и зависимостей эффектов */
+  key: string;
+  city: City;
+  format: WorkFormat;
+  /** Регион поиска hh; null — без ограничения по региону (удалёнка по всему миру) */
+  areaId: string | null;
+  /** Коротко: «Алматы», «Казахстан», «Удалённо» */
+  name: string;
+  /** Для фраз: «в городе Алматы», «по всем городам Казахстана», «на удалёнке по всему миру» */
+  where: string;
+  /** Коэффициент к оценке зарплат из базы (база — Алматы) */
+  salaryK: number;
+};
+
+export function getPlace(cityId: string | null | undefined, format: string | null | undefined): Place {
+  const city = findCity(cityId);
+  const f = parseFormat(format);
+  if (f === "remote") {
+    return { key: "remote", city, format: f, areaId: null, name: "Удалённо", where: "на удалёнке по всему миру", salaryK: 1 };
+  }
+  if (city.hhId === ALL_CITIES.hhId) {
+    return { key: city.hhId, city, format: f, areaId: city.hhId, name: "Казахстан", where: "по всем городам Казахстана", salaryK: city.salaryK };
+  }
+  return { key: city.hhId, city, format: f, areaId: city.hhId, name: city.name, where: `в городе ${city.name}`, salaryK: city.salaryK };
 }

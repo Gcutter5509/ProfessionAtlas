@@ -1,6 +1,6 @@
 import { formatStudy, type Profession } from "@/data/professions";
 import { KLIMOV_MAX, KLIMOV_TYPES, type KlimovType, PROFESSION_KLIMOV, klimovVerdict } from "@/data/klimov";
-import type { City } from "@/data/cities";
+import type { Place } from "@/data/cities";
 import type { VacancyStats } from "./hh";
 import { google } from "@ai-sdk/google";
 import type { LanguageModel } from "ai";
@@ -42,7 +42,16 @@ function fmtK(n: number, k: number) {
 }
 
 /** Факты о вакансиях для промпта — только то, что реально пришло с hh.kz */
-function vacancyFacts(stats: VacancyStats, city: City): string {
+/** Кто и где ищет работу — строка для промпта */
+function placeLine(place: Place): string {
+  if (place.format === "remote") {
+    return "Школьник смотрит удалённую работу: вакансии из всех стран, где работает hh, город не важен.";
+  }
+  if (place.areaId === "40") return "Школьник готов работать в любом городе Казахстана: данные по всей стране.";
+  return `Город школьника: ${place.name}.`;
+}
+
+function vacancyFacts(stats: VacancyStats, place: Place): string {
   if (!stats.ok) {
     const why = stats.reason === "no_query" ? stats.message : "данные hh.kz сейчас недоступны.";
     return `Данных о вакансиях нет: ${why} Не называй число вакансий и не ссылайся на hh.kz.`;
@@ -51,13 +60,15 @@ function vacancyFacts(stats: VacancyStats, city: City): string {
     stats.medianSalary !== null && stats.withSalary >= 5
       ? `медиана месячной зарплаты ${Math.round(stats.medianSalary / 1000)} тыс. ₸ (по ${stats.withSalary} вакансиям с указанной зарплатой; ${stats.netCount} из них — «на руки», ${stats.grossCount} — до вычета налогов)`
       : `зарплату указали только в ${stats.withSalary} вакансиях — этого мало для вывода о зарплате`;
-  return `Данные hh.kz по городу ${city.name} (поиск по названию вакансии): сейчас открыто ${stats.found} вакансий; ${salary}.`;
+  const converted = stats.convertedCount > 0 ? ` Из них ${stats.convertedCount} зарплат были в другой валюте и пересчитаны в тенге по курсу hh.` : "";
+  const remote = place.format === "remote" ? ", только удалённая работа" : ", только работа на месте работодателя";
+  return `Данные hh.kz ${place.where} (поиск по названию вакансии${remote}): сейчас открыто ${stats.found} вакансий; ${salary}.${converted}`;
 }
 
-export function professionPrompt(p: Profession, city: City, stats: VacancyStats) {
-  const liveLine = `${vacancyFacts(stats, city)}
+export function professionPrompt(p: Profession, place: Place, stats: VacancyStats) {
+  const liveLine = `${vacancyFacts(stats, place)}
 Правило про вакансии: о числе вакансий и зарплатах по вакансиям говори только этими цифрами и называй источник (hh.kz). Не придумывай другие числа вакансий, названия работодателей, проценты и тренды спроса. Оценку зарплаты из базы называй оценкой.`;
-  return `Расскажи школьнику о профессии «${p.name}» так, чтобы он понял, подходит ли она ему. Город школьника: ${city.name}.
+  return `Расскажи школьнику о профессии «${p.name}» так, чтобы он понял, подходит ли она ему. ${placeLine(place)}
 
 Справка из нашей базы:
 - Сфера: ${p.sphere}
@@ -66,7 +77,7 @@ export function professionPrompt(p: Profession, city: City, stats: VacancyStats)
 - Обучение: ${p.study.path} (минимум ${formatStudy(p.study.years)})
 - ЕНТ: ${p.ent}
 - Навыки: ${p.skills.join(", ")}
-- Оценка зарплаты (${city.name}): начинающий ~${fmtK(p.salary[0], city.salaryK)}, опытный ~${fmtK(p.salary[1], city.salaryK)}, эксперт ~${fmtK(p.salary[2], city.salaryK)}
+- Оценка зарплаты (${place.name}): начинающий ~${fmtK(p.salary[0], place.salaryK)}, опытный ~${fmtK(p.salary[1], place.salaryK)}, эксперт ~${fmtK(p.salary[2], place.salaryK)}
 - Где работать: ${p.workplaces.join(", ")}
 ${liveLine}
 
@@ -76,13 +87,13 @@ ${liveLine}
 ## Чем полезна людям
 ## Как стать — путь после школы в Казахстане
 ## Какие качества и навыки нужны
-## Зарплата и перспективы в городе ${city.name}
+## Зарплата и перспективы ${place.where}
 ## Плюсы и минусы
 ## Попробуй уже сейчас — 2–4 конкретных шага для школьника`;
 }
 
-export function freeProfessionPrompt(name: string, city: City) {
-  return `Расскажи школьнику о профессии «${name}». Город школьника: ${city.name}, Казахстан.
+export function freeProfessionPrompt(name: string, place: Place) {
+  return `Расскажи школьнику о профессии «${name}». Школьник из Казахстана. ${placeLine(place)}
 Если такой профессии не существует или запрос не про профессию — вежливо скажи об этом в одном абзаце и предложи похожие реальные профессии.
 У нас нет данных о вакансиях по этой профессии: не называй число вакансий, названия работодателей и статистику спроса.
 
@@ -96,9 +107,10 @@ export function freeProfessionPrompt(name: string, city: City) {
 ## Попробуй уже сейчас — 2–4 конкретных шага`;
 }
 
-export function testPrompt(scores: Record<KlimovType, number>, top: Profession[], city: City) {
+export function testPrompt(scores: Record<KlimovType, number>, top: Profession[], place: Place) {
   const sorted = (Object.entries(scores) as [KlimovType, number][]).sort((a, b) => b[1] - a[1]);
-  return `Школьник из города ${city.name} прошёл дифференциально-диагностический опросник Е. А. Климова (20 пар занятий, по каждому типу от 0 до ${KLIMOV_MAX} баллов). Баллы по типам профессий:
+  return `${placeLine(place)}
+Школьник прошёл дифференциально-диагностический опросник Е. А. Климова (20 пар занятий, по каждому типу от 0 до ${KLIMOV_MAX} баллов). Баллы по типам профессий:
 ${sorted.map(([t, s]) => `- «${KLIMOV_TYPES[t].name}»: ${s} из ${KLIMOV_MAX}`).join("\n")}
 
 Вывод по правилам методики: ${klimovVerdict(scores)}
@@ -113,7 +125,7 @@ ${sorted.map(([t, s]) => `- «${KLIMOV_TYPES[t].name}»: ${s} из ${KLIMOV_MAX}
 }
 
 /** Описание без ИИ — собирается из базы, если ключ не настроен */
-export function fallbackProfession(p: Profession, city: City) {
+export function fallbackProfession(p: Profession, place: Place) {
   return `## Чем занимается
 ${p.short}
 
@@ -128,10 +140,10 @@ ${p.study.path}. Предметы ЕНТ: **${p.ent}**.
 ## Какие навыки нужны
 ${p.skills.map((s) => `- ${s}`).join("\n")}
 
-## Зарплата в городе ${city.name} (оценка)
-- Начинающий: ~${fmtK(p.salary[0], city.salaryK)}
-- Опытный: ~${fmtK(p.salary[1], city.salaryK)}
-- Эксперт: ~${fmtK(p.salary[2], city.salaryK)}
+## Зарплата ${place.where} (оценка)
+- Начинающий: ~${fmtK(p.salary[0], place.salaryK)}
+- Опытный: ~${fmtK(p.salary[1], place.salaryK)}
+- Эксперт: ~${fmtK(p.salary[2], place.salaryK)}
 
 ## Где работать
 ${p.workplaces.map((w) => `- ${w}`).join("\n")}

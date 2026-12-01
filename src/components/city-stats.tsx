@@ -4,32 +4,33 @@ import { useEffect, useState } from "react";
 import { hhQuery } from "@/data/hh-queries";
 import type { Profession } from "@/data/professions";
 import type { VacancyStats } from "@/lib/hh";
-import { useCity } from "./city";
+import { placeQuery, useCity } from "./city";
 import { MIN_SAMPLE } from "./city-market";
 
 const fmt = (n: number) => new Intl.NumberFormat("ru-RU").format(Math.round(n));
 const date = (iso: string) => new Date(iso).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
 
 export function CityStats({ p }: { p: Profession }) {
-  const { city } = useCity();
+  const { place } = useCity();
   const [state, setState] = useState<{ key: string; data: VacancyStats | null }>({ key: "", data: null });
-  const key = `${p.slug}:${city.hhId}`;
+  const key = `${p.slug}:${place.key}`;
+  const qs = placeQuery(place);
   const stats = state.key === key ? state.data : null;
   const loading = state.key !== key;
   const q = hhQuery(p.slug);
 
   useEffect(() => {
     let alive = true;
-    fetch(`/api/vacancies?slug=${p.slug}&city=${city.hhId}`)
+    fetch(`/api/vacancies?slug=${p.slug}&${qs}`)
       .then((r) => r.json())
       .then((d: VacancyStats) => alive && setState({ key, data: d }))
       .catch(() => alive && setState({ key, data: null }));
     return () => {
       alive = false;
     };
-  }, [p.slug, city.hhId, key]);
+  }, [p.slug, qs, key]);
 
-  const est = p.salary.map((s) => s * 1000 * city.salaryK);
+  const est = p.salary.map((s) => s * 1000 * place.salaryK);
   const live = stats?.ok ? stats : null;
   const liveMedian = live && live.medianSalary !== null && live.withSalary >= MIN_SAMPLE ? live.medianSalary : null;
   const bars = [
@@ -44,7 +45,7 @@ export function CityStats({ p }: { p: Profession }) {
     <div className="space-y-6">
       <section className="rounded-2xl border border-line bg-card p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold">Зарплата в городе {city.name}</h2>
+          <h2 className="text-lg font-semibold">Зарплата {place.where}</h2>
           <span className="text-xs text-muted">₸ в месяц</span>
         </div>
         <div className="mt-4 space-y-3">
@@ -64,21 +65,26 @@ export function CityStats({ p }: { p: Profession }) {
           ))}
         </div>
         <div className="mt-3 space-y-1 text-xs text-muted">
-          <p>Оценка по уровням опыта — из нашей базы с поправкой на город, это не данные вакансий.</p>
+          <p>
+            Оценка по уровням опыта — из нашей базы
+            {place.format === "remote" ? " (уровень Алматы)" : place.areaId === "40" ? " (в среднем по стране)" : " с поправкой на город"}, это не
+            данные вакансий.
+          </p>
           {live && liveMedian && (
             <p>
               Медиана посчитана по {live.withSalary} из {live.sampled} последних вакансий hh.kz, где указана месячная
-              зарплата в тенге (середина вилки или единственная граница). Из них «на руки» — {live.netCount}, до вычета
+              зарплата (середина вилки или единственная граница).
+              {live.convertedCount > 0 ? ` ${live.convertedCount} из них — в другой валюте, пересчитаны в тенге по курсу hh.` : ""} Из них «на руки» — {live.netCount}, до вычета
               налогов — {live.grossCount}
               {live.withSalary - live.netCount - live.grossCount > 0
                 ? `, без пометки — ${live.withSalary - live.netCount - live.grossCount}`
                 : ""}
-              .{live.skippedSalary > 0 ? ` Ещё ${live.skippedSalary} — оплата за смену, час, вахту или не в тенге, в расчёт не входят.` : ""}
+              .{live.skippedSalary > 0 ? ` Ещё ${live.skippedSalary} — оплата за смену, час, вахту или в неизвестной валюте, в расчёт не входят.` : ""}
             </p>
           )}
           {live && !liveMedian && (
             <p>
-              По вакансиям hh.kz медиану не считаем: месячную зарплату в тенге указали только в {live.withSalary} из{" "}
+              По вакансиям hh.kz медиану не считаем: месячную зарплату указали только в {live.withSalary} из{" "}
               {live.sampled} последних вакансий, нужно хотя бы {MIN_SAMPLE}.
             </p>
           )}
@@ -87,7 +93,7 @@ export function CityStats({ p }: { p: Profession }) {
 
       <section className="rounded-2xl border border-line bg-card p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold">Вакансии в городе {city.name}</h2>
+          <h2 className="text-lg font-semibold">{place.format === "remote" ? "Удалённые вакансии" : `Вакансии ${place.where}`}</h2>
           {stats?.searchUrl && (
             <a href={stats.searchUrl} target="_blank" rel="noreferrer" className="text-sm text-accent hover:underline">
               Этот поиск на hh.kz →
@@ -116,6 +122,7 @@ export function CityStats({ p }: { p: Profession }) {
           <>
             <p className="mt-1 text-sm text-muted">
               Открытых вакансий на hh.kz: <b className="text-foreground">{fmt(live.found)}</b> на {date(live.fetchedAt)}
+              {place.format === "remote" ? " · удалённо, все страны hh" : " · на месте работодателя"}
               {q.query !== null && <> · ищем в названии вакансии: {q.label}</>}
             </p>
             {live.topEmployers.length > 0 && (

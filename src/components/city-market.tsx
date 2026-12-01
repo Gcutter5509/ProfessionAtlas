@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { City } from "@/data/cities";
+import type { Place } from "@/data/cities";
 import { hhQuery } from "@/data/hh-queries";
 import { PROFESSIONS } from "@/data/professions";
 import type { CityOverview, ProfessionMarket } from "@/lib/city-overview";
 import { gradient, SPHERE_THEME } from "./art";
+import { placeQuery } from "./city";
 
 const fmt = (n: number) => new Intl.NumberFormat("ru-RU").format(Math.round(n));
 const NAME = new Map(PROFESSIONS.map((p) => [p.slug, p]));
@@ -19,30 +20,33 @@ export const liveSalary = (m?: ProfessionMarket) => (m && m.median && m.withSala
 
 export type OverviewState = { loading: boolean; data: CityOverview | null };
 
-export function useCityOverview(cityId: string): OverviewState {
+export function useCityOverview(place: Place): OverviewState {
   const [state, setState] = useState<{ key: string; data: CityOverview | null }>({ key: "", data: null });
+  const key = place.key;
+  const qs = placeQuery(place);
 
   useEffect(() => {
     let alive = true;
-    fetch(`/api/city-overview?city=${cityId}`)
+    fetch(`/api/city-overview?${qs}`)
       .then((r) => r.json())
-      .then((d: CityOverview) => alive && setState({ key: cityId, data: d }))
-      .catch(() => alive && setState({ key: cityId, data: null }));
+      .then((d: CityOverview) => alive && setState({ key, data: d }))
+      .catch(() => alive && setState({ key, data: null }));
     return () => {
       alive = false;
     };
-  }, [cityId]);
+  }, [key, qs]);
 
-  return state.key === cityId ? { loading: false, data: state.data } : { loading: true, data: null };
+  return state.key === key ? { loading: false, data: state.data } : { loading: true, data: null };
 }
 
-export function CityMarket({ city, overview }: { city: City; overview: OverviewState }) {
+export function CityMarket({ place, overview }: { place: Place; overview: OverviewState }) {
   const { loading, data } = overview;
+  const title = place.format === "remote" ? "Рынок удалённой работы" : place.areaId === "40" ? "Рынок труда: весь Казахстан" : `Рынок труда: ${place.name}`;
 
   if (loading) {
     return (
       <section className="rounded-2xl border border-line bg-card p-5">
-        <h2 className="text-lg font-semibold">Рынок труда: {city.name}</h2>
+        <h2 className="text-lg font-semibold">{title}</h2>
         <p className="mt-1 text-sm text-muted">
           Собираем вакансии hh.kz по {SEARCHED} профессиям — в первый раз это может занять до 15 секунд…
         </p>
@@ -58,7 +62,7 @@ export function CityMarket({ city, overview }: { city: City; overview: OverviewS
   if (!data || !data.ok) {
     return (
       <section className="rounded-2xl border border-line bg-card p-5 text-sm">
-        <h2 className="text-lg font-semibold">Рынок труда: {city.name}</h2>
+        <h2 className="text-lg font-semibold">{title}</h2>
         <p className="mt-1 text-muted">
           {data?.ok === false && data.reason === "no_token"
             ? "Подключение к API hh.kz не настроено — показываем оценки зарплат по нашей базе."
@@ -86,7 +90,7 @@ export function CityMarket({ city, overview }: { city: City; overview: OverviewS
   return (
     <section className="rounded-2xl border border-line bg-card p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-semibold">Рынок труда: {city.name}</h2>
+        <h2 className="text-lg font-semibold">{title}</h2>
         <span className="text-xs text-muted">вакансии hh.kz на {time}</span>
       </div>
 
@@ -116,7 +120,7 @@ export function CityMarket({ city, overview }: { city: City; overview: OverviewS
       <div className="mt-5 space-y-2 text-xs text-muted">
         {none.length > 0 && (
           <p>
-            Сейчас нет вакансий на hh.kz в этом городе: {none.map((m) => NAME.get(m.slug)?.name).filter(Boolean).join(", ")}.
+            Сейчас нет вакансий на hh.kz {place.format === "remote" ? "на удалёнке" : place.areaId === "40" ? "в Казахстане" : "в этом городе"}: {none.map((m) => NAME.get(m.slug)?.name).filter(Boolean).join(", ")}.
           </p>
         )}
         {data.skipped.length > 0 && (
@@ -135,6 +139,9 @@ export function CityMarket({ city, overview }: { city: City; overview: OverviewS
           Вакансии ищем по названию. Одна вакансия может попасть в две профессии: например, «учитель английского» есть и у
           учителей, и у преподавателей английского. Зарплаты — как указали работодатели: часть «на руки», часть до вычета
           налогов. Оплата за смену, час или вахту в расчёт не входит.
+          {place.format === "remote"
+            ? " Удалённые вакансии — из всех стран, где работает hh; зарплаты в рублях, долларах и других валютах пересчитаны в тенге по курсу hh."
+            : " Здесь только работа на месте работодателя (включая гибрид и разъездную), без полностью удалённой."}
         </p>
       </div>
     </section>

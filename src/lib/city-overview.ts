@@ -16,7 +16,8 @@ export type ProfessionMarket = {
 export type CityOverview =
   | {
       ok: true;
-      areaId: string;
+      /** Ключ места (см. Place.key) */
+      placeKey: string;
       professions: ProfessionMarket[];
       /** Профессии, для которых вакансии не считаем (нет осмысленного запроса) */
       skipped: { slug: string; reason: string }[];
@@ -41,8 +42,8 @@ async function pool<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>
   return out;
 }
 
-/** Рынок труда города: вакансии и зарплаты по каждой профессии атласа */
-export async function getCityOverview(areaId: string): Promise<CityOverview> {
+/** Рынок труда города (или всего Казахстана, или удалёнки): вакансии и зарплаты по каждой профессии атласа */
+export async function getCityOverview(areaId: string | null, remote: boolean): Promise<CityOverview> {
   "use cache: remote";
 
   const skipped: { slug: string; reason: string }[] = [];
@@ -53,7 +54,7 @@ export async function getCityOverview(areaId: string): Promise<CityOverview> {
     else skipped.push({ slug: p.slug, reason: q.reason });
   }
 
-  const results = await pool(jobs, 8, async (j) => ({ slug: j.slug, stats: await getVacancyStats(j.query, areaId) }));
+  const results = await pool(jobs, 8, async (j) => ({ slug: j.slug, stats: await getVacancyStats(j.query, areaId, remote) }));
 
   const first = results[0]?.stats;
   if (first && !first.ok && first.reason === "no_token") {
@@ -79,5 +80,5 @@ export async function getCityOverview(areaId: string): Promise<CityOverview> {
   // неполную сводку держим недолго, чтобы быстрее догрузить пропуски
   if (failed.length > 0) cacheLife("minutes");
   else cacheLife("hours");
-  return { ok: true, areaId, professions, skipped, failed, fetchedAt: new Date().toISOString() };
+  return { ok: true, placeKey: remote ? "remote" : (areaId ?? ""), professions, skipped, failed, fetchedAt: new Date().toISOString() };
 }

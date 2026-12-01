@@ -1,4 +1,5 @@
 import { cacheLife } from "next/cache";
+import type { Place } from "@/data/cities";
 import { hhQuery } from "@/data/hh-queries";
 
 type HHSalary = {
@@ -39,14 +40,16 @@ export type VacancyStats =
       found: number;
       /** По скольким последним вакансиям считаем зарплаты и работодателей (не больше 100) */
       sampled: number;
-      /** Сколько из них дали месячную зарплату в тенге, вошедшую в расчёт */
+      /** Сколько из них дали месячную зарплату, вошедшую в расчёт (в тенге или пересчитанную в тенге) */
       withSalary: number;
       /** Из вошедших в расчёт: сумма указана «на руки» */
       netCount: number;
       /** Из вошедших в расчёт: сумма указана до вычета налогов */
       grossCount: number;
-      /** Зарплата указана, но не за месяц (за смену, час, вахту) или не в тенге — в расчёт не входит */
+      /** Зарплата указана, но не за месяц (за смену, час, вахту) или в неизвестной валюте — в расчёт не входит */
       skippedSalary: number;
+      /** Из вошедших в расчёт: сумма была в другой валюте и пересчитана в тенге по курсу hh */
+      convertedCount: number;
       avgSalary: number | null;
       medianSalary: number | null;
       minSalary: number | null;
@@ -61,11 +64,23 @@ export type VacancyStats =
 
 const API = "https://api.hh.ru";
 
+/** Форматы работы hh для «на месте работодателя»: всё, кроме полностью удалённой */
+const ONSITE_FORMATS = ["ON_SITE", "HYBRID", "FIELD_WORK"];
+
+/**
+ * Где ищем: areaId — регион hh (город или «Казахстан» = 40), null — без ограничения по региону.
+ * remote — только удалённые вакансии, иначе только «на месте работодателя».
+ */
+function applyScope(u: URL, areaId: string | null, remote: boolean) {
+  if (areaId) u.searchParams.set("area", areaId);
+  for (const f of remote ? ["REMOTE"] : ONSITE_FORMATS) u.searchParams.append("work_format", f);
+}
+
 /** Ссылка на тот же поиск на сайте hh.kz — с тем же запросом и поиском только по названию */
-export function hhSearchUrl(query: string, areaId: string) {
+export function hhSearchUrl(query: string, areaId: string | null, remote = false) {
   const u = new URL("https://hh.kz/search/vacancy");
   u.searchParams.set("text", query);
-  u.searchParams.set("area", areaId);
+  applyScope(u, areaId, remote);
   u.searchParams.set("search_field", "name");
   u.searchParams.set("order_by", "publication_time");
   return u.toString();
@@ -74,6 +89,8 @@ export function hhSearchUrl(query: string, areaId: string) {
 function fmt(n: number) {
   return new Intl.NumberFormat("ru-RU").format(Math.round(n));
 }
+
+const CURRENCY_SIGN: Record<string, string> = { KZT: "₸", RUR: "₽", USD: "$", EUR: "€" };
 
 const MODE_TEXT: Record<string, string> = {
   SHIFT: "за смену",
@@ -85,7 +102,7 @@ const MODE_TEXT: Record<string, string> = {
 /** Зарплата так, как её указал работодатель, с периодом и пометкой о налогах */
 function salaryText(s: HHSalary): string | null {
   if (!s || (!s.from && !s.to)) return null;
-  const cur = s.currency === "KZT" ? "₸" : s.currency;
+  const cur = CURRENCY_SIGN[s.currency] ?? s.currency;
   const sum =
     s.from && s.to ? `${fmt(s.from)} – ${fmt(s.to)} ${cur}` : s.from ? `от ${fmt(s.from)} ${cur}` : `до ${fmt(s.to!)} ${cur}`;
   const mode = s.mode && s.mode.id !== "MONTH" ? ` ${MODE_TEXT[s.mode.id] ?? s.mode.name.toLowerCase()}` : "";
@@ -97,15 +114,47 @@ function salaryText(s: HHSalary): string | null {
 const MIN_MONTHLY = 50_000;
 const MAX_MONTHLY = 20_000_000;
 
+/** Курсы валют hh: сколько единиц валюты за 1 рубль (RUR = 1) */
+type Rates = Record<string, number>;
+
+/** Справочник валют hh — нужен, чтобы пересчитать в тенге зарплаты удалённых вакансий в рублях, долларах и т. п. */
+async function getRates(): Promise<Rates | null> {
+  "use cache";
+  try {
+    const res = await fetch(`${API}/dictionaries?host=hh.kz`, {
+      headers: { "HH-User-Agent": process.env.HH_USER_AGENT || "ProfessionAtlas/1.0" },
+    });
+    if (!res.ok) {
+      cacheLife("minutes");
+      return null;
+    }
+    const data = (await res.json()) as { currency?: { code: string; rate: number }[] };
+    cacheLife("days");
+    return Object.fromEntries((data.currency ?? []).filter((c) => c.rate > 0).map((c) => [c.code, c.rate]));
+  } catch {
+    cacheLife("minutes");
+    return null;
+  }
+}
+
 /**
  * Месячная зарплата в тенге: середина вилки, а если указана одна граница — она.
- * null — зарплата не указана, не в тенге, не за месяц или выглядит как опечатка.
+ * Другие валюты пересчитываем по курсу hh.
+ * null — зарплата не указана, не за месяц, в неизвестной валюте или выглядит как опечатка.
  */
-function monthlyKzt(s: HHSalary): number | null {
-  if (!s || s.currency !== "KZT") return null;
+function monthlyKzt(s: HHSalary, rates: Rates | null): number | null {
+  if (!s) return null;
   if (s.mode && s.mode.id !== "MONTH") return null;
-  const p = s.from && s.to ? (s.from + s.to) / 2 : (s.from ?? s.to ?? null);
-  if (!p || p < MIN_MONTHLY || p > MAX_MONTHLY) return null;
+  const raw = s.from && s.to ? (s.from + s.to) / 2 : (s.from ?? s.to ?? null);
+  if (!raw) return null;
+  let p = raw;
+  if (s.currency !== "KZT") {
+    const from = rates?.[s.currency];
+    const kzt = rates?.KZT;
+    if (!from || !kzt) return null;
+    p = (raw / from) * kzt;
+  }
+  if (p < MIN_MONTHLY || p > MAX_MONTHLY) return null;
   return p;
 }
 
@@ -131,10 +180,10 @@ async function fetchWithRetry(url: URL, init: RequestInit, attempts = 5): Promis
  * С 2025 года API hh отдаёт вакансии только авторизованным приложениям —
  * нужен токен приложения (HH_ACCESS_TOKEN), см. README.
  */
-export async function getVacancyStats(query: string, areaId: string): Promise<VacancyStats> {
+export async function getVacancyStats(query: string, areaId: string | null, remote = false): Promise<VacancyStats> {
   "use cache";
 
-  const searchUrl = hhSearchUrl(query, areaId);
+  const searchUrl = hhSearchUrl(query, areaId, remote);
   const token = process.env.HH_ACCESS_TOKEN;
   if (!token) {
     cacheLife("minutes");
@@ -148,7 +197,7 @@ export async function getVacancyStats(query: string, areaId: string): Promise<Va
 
   const url = new URL(`${API}/vacancies`);
   url.searchParams.set("text", query);
-  url.searchParams.set("area", areaId);
+  applyScope(url, areaId, remote);
   url.searchParams.set("per_page", "100");
   url.searchParams.set("search_field", "name");
   url.searchParams.set("order_by", "publication_time");
@@ -173,18 +222,26 @@ export async function getVacancyStats(query: string, areaId: string): Promise<Va
     }
     cacheLife("hours");
     const data = (await res.json()) as { found: number; items: HHVacancy[] };
+    // курсы нужны, только если есть зарплаты не в тенге
+    const needRates = data.items.some((v) => {
+      const s = v.salary_range ?? v.salary;
+      return s && s.currency !== "KZT";
+    });
+    const rates = needRates ? await getRates() : null;
 
     const points: number[] = [];
     let netCount = 0;
     let grossCount = 0;
     let skippedSalary = 0;
+    let convertedCount = 0;
     const employers = new Map<string, number>();
     for (const v of data.items) {
       // salary_range — новое поле hh (с периодом оплаты), salary — старое
       const s = v.salary_range ?? v.salary ?? null;
-      const p = monthlyKzt(s);
+      const p = monthlyKzt(s, rates);
       if (p !== null) {
         points.push(p);
+        if (s?.currency !== "KZT") convertedCount++;
         if (s?.gross === true) grossCount++;
         else if (s?.gross === false) netCount++;
       } else if (s && (s.from || s.to)) {
@@ -205,6 +262,7 @@ export async function getVacancyStats(query: string, areaId: string): Promise<Va
       netCount,
       grossCount,
       skippedSalary,
+      convertedCount,
       avgSalary: avg === null ? null : Math.round(avg),
       medianSalary: med === null ? null : Math.round(med),
       minSalary: points[0] ?? null,
@@ -238,8 +296,8 @@ export async function getVacancyStats(query: string, areaId: string): Promise<Va
 }
 
 /** Статистика по профессии атласа: берёт проверенный запрос из HH_QUERIES */
-export async function getProfessionVacancies(slug: string, areaId: string): Promise<VacancyStats> {
+export async function getProfessionVacancies(slug: string, place: Place): Promise<VacancyStats> {
   const q = hhQuery(slug);
   if (q.query === null) return { ok: false, reason: "no_query", message: q.reason, searchUrl: null };
-  return getVacancyStats(q.query, areaId);
+  return getVacancyStats(q.query, place.areaId, place.format === "remote");
 }

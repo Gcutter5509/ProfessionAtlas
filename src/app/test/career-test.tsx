@@ -24,7 +24,7 @@ const TOTAL = KLIMOV_QUESTIONS.length;
 const questionImage = (step: number) => `/test/q${String(step + 1).padStart(2, "0")}.svg`;
 
 export function CareerTest() {
-  const { city } = useCity();
+  const { place } = useCity();
   const [answers, setAnswers] = useState<number[]>([]);
   const [step, setStep] = useState(0);
   const ai = useAiStream();
@@ -48,7 +48,7 @@ export function CareerTest() {
     setStep(nextStep);
     if (nextStep === TOTAL) {
       const scores = klimovScores(next);
-      ai.run({ kind: "test", scores, slugs: matchByKlimov(scores).map((m) => m.p.slug), city: city.hhId });
+      ai.run({ kind: "test", scores, slugs: matchByKlimov(scores).map((m) => m.p.slug), city: place.city.hhId, format: place.format });
     }
   }
 

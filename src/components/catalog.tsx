@@ -14,20 +14,20 @@ import { useAiStream } from "./use-ai-stream";
 type Sort = "name" | "salary" | "study" | "demand";
 
 export function Catalog() {
-  const { city } = useCity();
+  const { place } = useCity();
   const [q, setQ] = useState("");
   const [sphere, setSphere] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>("name");
   const [compare, setCompare] = useState<string[]>([]);
   const [showCompare, setShowCompare] = useState(false);
-  const overview = useCityOverview(city.hhId);
+  const overview = useCityOverview(place);
   const market = overview.data?.ok ? overview.data : null;
   const bySlug = useMemo(() => new Map(market?.professions.map((m) => [m.slug, m])), [market]);
 
   /** Зарплата для карточки, тыс. ₸: медиана hh.kz, если данных достаточно, иначе оценка по базе */
   const salaryOf = (p: Profession) => {
     const live = liveSalary(bySlug.get(p.slug));
-    return live ? { value: Math.round(live / 1000), live: true } : { value: Math.round(p.salary[1] * city.salaryK), live: false };
+    return live ? { value: Math.round(live / 1000), live: true } : { value: Math.round(p.salary[1] * place.salaryK), live: false };
   };
 
   function toggleCompare(slug: string) {
@@ -50,8 +50,8 @@ export function Catalog() {
             ? a.study.years - b.study.years
             : a.name.localeCompare(b.name, "ru"),
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- salaryOf зависит только от bySlug и city
-  }, [q, sphere, sort, bySlug, city]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- salaryOf зависит только от bySlug и place
+  }, [q, sphere, sort, bySlug, place.key]);
 
   return (
     <div className="space-y-5">
@@ -85,12 +85,12 @@ export function Catalog() {
         ))}
       </div>
 
-      <CityMarket city={city} overview={overview} />
+      <CityMarket place={place} overview={overview} />
 
       <Roulette />
 
       <p className="text-sm text-muted">
-        Найдено: {list.length}. Зарплаты и вакансии — для города <b className="text-foreground">{city.name}</b>: медиана по
+        Найдено: {list.length}. Зарплаты и вакансии — <b className="text-foreground">{place.where}</b>: медиана по
         вакансиям hh.kz, а где их мало — оценка для опытного специалиста. Отметь до трёх профессий кнопкой «Сравнить», чтобы
         увидеть их рядом.
       </p>
@@ -315,7 +315,7 @@ function Roulette() {
 }
 
 function CompareDialog({ slugs, onClose }: { slugs: string[]; onClose: () => void }) {
-  const { city } = useCity();
+  const { place } = useCity();
   const items = slugs.map((s) => PROFESSIONS.find((p) => p.slug === s)!);
   const maxSalary = Math.max(...items.map((p) => p.salary[2]));
 
@@ -331,14 +331,14 @@ function CompareDialog({ slugs, onClose }: { slugs: string[]; onClose: () => voi
 
   const rows: { label: string; render: (p: Profession) => React.ReactNode }[] = [
     {
-      label: `Зарплата, ${city.name}`,
+      label: `Зарплата, ${place.name}`,
       render: (p) => (
         <div className="space-y-1.5">
           {["Начинающий", "Опытный", "Эксперт"].map((l, i) => (
             <div key={l}>
               <div className="flex justify-between gap-2 text-xs">
                 <span className="text-muted">{l}</span>
-                <b>{Math.round(p.salary[i] * city.salaryK)} тыс.</b>
+                <b>{Math.round(p.salary[i] * place.salaryK)} тыс.</b>
               </div>
               <div className="mt-0.5 h-1.5 rounded-full bg-accent-soft">
                 <div
@@ -400,7 +400,7 @@ function CompareDialog({ slugs, onClose }: { slugs: string[]; onClose: () => voi
 }
 
 function AskAnyProfession({ initial }: { initial: string }) {
-  const { city } = useCity();
+  const { place } = useCity();
   const [name, setName] = useState("");
   const ai = useAiStream();
   const value = name || initial;
@@ -415,7 +415,7 @@ function AskAnyProfession({ initial }: { initial: string }) {
         className="mt-3 flex flex-col gap-2 sm:flex-row"
         onSubmit={(e) => {
           e.preventDefault();
-          if (value.trim()) ai.run({ kind: "free", name: value, city: city.hhId });
+          if (value.trim()) ai.run({ kind: "free", name: value, city: place.city.hhId, format: place.format });
         }}
       >
         <input
