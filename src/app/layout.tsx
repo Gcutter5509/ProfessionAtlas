@@ -5,6 +5,7 @@ import "./globals.css";
 import { AdBanner, AdRails } from "@/components/ad-slot";
 import { CityProvider } from "@/components/city";
 import { CitySelect } from "@/components/city-select";
+import { ADS } from "@/lib/ads";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin", "cyrillic"] });
 
@@ -17,6 +18,15 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ru" className={`${inter.variable} h-full antialiased`}>
+      <head>
+        {ADS.clientId ? (
+          <script
+            async
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADS.clientId}`}
+            crossOrigin="anonymous"
+          />
+        ) : null}
+      </head>
       <body className="min-h-full flex flex-col font-sans">
         <CityProvider>
           <header className="z-20 border-b sm:sticky sm:top-0 border-line bg-card/90 backdrop-blur">

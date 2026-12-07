@@ -6,5 +6,6 @@
  */
 export const ADS = {
   placeholders: true,
+  clientId: "ca-pub-8010827741406624",
 };
 
