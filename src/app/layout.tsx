@@ -10,6 +10,7 @@ import { ADS } from "@/lib/ads";
 const inter = Inter({ variable: "--font-inter", subsets: ["latin", "cyrillic"] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.profatlas.me"),
   title: "Атлас профессий — выбери, кем стать",
   description:
     "Профориентация для выпускников: профессии, зарплаты по городам Казахстана, России и соседних стран, вакансии hh, срок обучения и тест.",
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <Link href="/" className="whitespace-nowrap rounded-lg px-2 py-1.5 hover:text-foreground sm:px-0 sm:py-0">Каталог</Link>
                 <Link href="/test" className="whitespace-nowrap rounded-lg px-2 py-1.5 hover:text-foreground sm:px-0 sm:py-0">Тест</Link>
                 <Link href="/events" className="whitespace-nowrap rounded-lg px-2 py-1.5 hover:text-foreground sm:px-0 sm:py-0">Дни профессий</Link>
+                <Link href="/about" className="whitespace-nowrap rounded-lg px-2 py-1.5 hover:text-foreground sm:px-0 sm:py-0">О нас</Link>
               </nav>
             </div>
           </header>
@@ -50,7 +52,24 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <AdBanner id="bottom" />
           </div>
           <footer className="border-t border-line px-4 py-6 text-center text-xs text-muted">
-            Зарплаты — ориентир: живые данные hh или оценка по базе. Проверяй информацию на сайтах вузов и работодателей.
+            <div className="mx-auto flex max-w-6xl flex-col items-center gap-3">
+              <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5">
+                <Link href="/about" className="hover:text-foreground">О нас</Link>
+                <Link href="/about#contacts" className="hover:text-foreground">Контакты</Link>
+                <Link href="/privacy" className="hover:text-foreground">Политика конфиденциальности</Link>
+                <a
+                  href="https://t.me/dvmb_luck"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-foreground"
+                >
+                  Telegram: @dvmb_luck
+                </a>
+              </div>
+              <p>
+                Зарплаты — ориентир: живые данные hh или оценка по базе. Проверяй информацию на сайтах вузов и работодателей.
+              </p>
+            </div>
           </footer>
         </CityProvider>
       </body>

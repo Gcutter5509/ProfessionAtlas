@@ -2,7 +2,11 @@ import Link from "next/link";
 import { EVENTS } from "@/data/events";
 import { PROFESSIONS } from "@/data/professions";
 
-export const metadata = { title: "Дни профессий — Атлас профессий" };
+export const metadata = {
+  title: "Дни профессий — Атлас профессий",
+  description:
+    "Форматы профориентационных мероприятий для школьников: экскурсии в компании, дни открытых дверей вузов и стажировки.",
+};
 
 export default function EventsPage() {
   return (
@@ -54,9 +58,12 @@ export default function EventsPage() {
       </div>
 
       <section className="rounded-2xl border border-dashed border-line bg-card p-5 text-sm text-muted">
-        <b className="text-foreground">Для школ и организаторов:</b> конкретные даты экскурсий и дней открытых дверей
-        добавляются в файл <code>src/data/events.ts</code>. Даты меняются каждый год — уточняй их на сайтах вузов, колледжей и
-        компаний.
+        <b className="text-foreground">Для школ и организаторов:</b> даты экскурсий и дней открытых дверей меняются
+        каждый год — уточняй их на сайтах вузов, колледжей и компаний. Если хотите предложить мероприятие в подборку,{" "}
+        <Link href="/about#contacts" className="text-accent underline hover:opacity-80">
+          напишите нам
+        </Link>
+        .
       </section>
     </div>
   );

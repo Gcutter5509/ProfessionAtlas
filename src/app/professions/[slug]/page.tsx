@@ -13,7 +13,12 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/professions/[slug]">) {
   const p = getProfession((await params).slug);
-  return { title: p ? `${p.name} — Атлас профессий` : "Профессия не найдена" };
+  return p
+    ? {
+        title: `${p.name} — Атлас профессий`,
+        description: p.short,
+      }
+    : { title: "Профессия не найдена" };
 }
 
 export default async function ProfessionPage({ params }: PageProps<"/professions/[slug]">) {
