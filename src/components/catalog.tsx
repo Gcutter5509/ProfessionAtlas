@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatStudy, type Profession, PROFESSIONS, SPHERES, TRAITS } from "@/data/professions";
 import { gradient, SPHERE_THEME, SphereArt, textColor } from "./art";
@@ -64,12 +65,7 @@ export function Catalog() {
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row">
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Поиск профессии: врач, программист, дизайнер…"
-          className="flex-1 rounded-xl border border-line bg-card px-4 py-2.5 outline-none focus:border-accent"
-        />
+        <SearchBox value={q} onChange={setQ} items={available} bySlug={bySlug} />
         <select
           value={sort}
           onChange={(e) => setSort(e.target.value as Sort)}
@@ -151,6 +147,155 @@ export function Catalog() {
       )}
 
       <AskAnyProfession initial={list.length === 0 ? q : ""} />
+    </div>
+  );
+}
+
+function SearchBox({
+  value,
+  onChange,
+  items,
+  bySlug,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+  items: Profession[];
+  bySlug: Map<string, { found: number }>;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const boxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function onPointerDown(e: PointerEvent) {
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, []);
+
+  const suggestions = useMemo(() => {
+    const needle = plainText(value.trim().toLowerCase());
+    if (!needle) {
+      return [...items]
+        .sort((a, b) => (bySlug.get(b.slug)?.found ?? -1) - (bySlug.get(a.slug)?.found ?? -1) || a.name.localeCompare(b.name, "ru"))
+        .slice(0, 6);
+    }
+    const scored: { p: Profession; rank: number }[] = [];
+    for (const p of items) {
+      const name = plainText(p.name.toLowerCase());
+      const rest = plainText(`${p.short} ${p.sphere}`.toLowerCase());
+      if (name.startsWith(needle)) scored.push({ p, rank: 0 });
+      else if (name.includes(needle)) scored.push({ p, rank: 1 });
+      else if (rest.includes(needle)) scored.push({ p, rank: 2 });
+    }
+    scored.sort((a, b) => a.rank - b.rank || a.p.name.localeCompare(b.p.name, "ru"));
+    return scored.slice(0, 8).map((x) => x.p);
+  }, [value, items, bySlug]);
+
+  const showList = open && suggestions.length > 0;
+  const activeIdx = active >= suggestions.length ? -1 : active;
+
+  function go(p: Profession) {
+    setOpen(false);
+    setActive(-1);
+    onChange(p.name);
+    router.push(`/professions/${p.slug}`);
+  }
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (!showList) {
+      if (e.key === "ArrowDown" && suggestions.length > 0) {
+        e.preventDefault();
+        setOpen(true);
+        setActive(0);
+      }
+      return;
+    }
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActive((i) => (i + 1) % suggestions.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActive((i) => (i <= 0 ? suggestions.length - 1 : i - 1));
+    } else if (e.key === "Enter") {
+      if (activeIdx >= 0) {
+        e.preventDefault();
+        go(suggestions[activeIdx]);
+      } else {
+        setOpen(false);
+      }
+    } else if (e.key === "Escape") {
+      setOpen(false);
+      setActive(-1);
+    }
+  }
+
+  return (
+    <div ref={boxRef} className="relative flex-1">
+      <input
+        role="combobox"
+        aria-expanded={showList}
+        aria-autocomplete="list"
+        aria-controls="profession-search-listbox"
+        aria-activedescendant={activeIdx >= 0 ? `profession-option-${suggestions[activeIdx].slug}` : undefined}
+        value={value}
+        onFocus={() => setOpen(true)}
+        onChange={(e) => {
+          onChange(e.target.value);
+          setOpen(true);
+          setActive(-1);
+        }}
+        onKeyDown={onKeyDown}
+        placeholder="Поиск профессии: врач, программист, дизайнер…"
+        className="w-full rounded-xl border border-line bg-card py-2.5 pl-4 pr-9 outline-none focus:border-accent"
+      />
+      {value && (
+        <button
+          type="button"
+          aria-label="Очистить поиск"
+          onClick={() => {
+            onChange("");
+            setActive(-1);
+          }}
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md px-1.5 py-0.5 text-sm text-muted hover:text-foreground"
+        >
+          ×
+        </button>
+      )}
+      {showList && (
+        <ul
+          id="profession-search-listbox"
+          role="listbox"
+          className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-80 overflow-auto rounded-xl border border-line bg-card p-1 shadow-xl"
+        >
+          {suggestions.map((p, i) => {
+            const isActive = i === activeIdx;
+            return (
+              <li key={p.slug} id={`profession-option-${p.slug}`} role="option" aria-selected={isActive}>
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onMouseEnter={() => setActive(i)}
+                  onClick={() => go(p)}
+                  className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition ${
+                    isActive ? "bg-accent-soft text-foreground" : "hover:bg-accent-soft/60"
+                  }`}
+                >
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{ background: gradient(SPHERE_THEME[p.sphere]) }}
+                  />
+                  <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
+                  <span className="hidden shrink-0 text-xs text-muted sm:inline">{p.sphere}</span>
+                  <span className="shrink-0 text-xs text-muted">→</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }
