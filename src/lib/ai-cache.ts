@@ -1,6 +1,7 @@
 import { generateText } from "ai";
 import { cacheLife } from "next/cache";
-import { SYSTEM, getModel } from "./ai";
+import { getModel, systemPrompt } from "./ai";
+import type { Lang } from "./lang";
 
 /**
  * Пауза ИИ после отказа провайдера. Пока она идёт, к Gemini не обращаемся вовсе —
@@ -62,7 +63,7 @@ export class AiPausedError extends Error {
  * Тело функции выполняется только при промахе кэша, поэтому пауза не мешает
  * отдавать уже сохранённые ответы.
  */
-export async function generateCached(prompt: string): Promise<string> {
+export async function generateCached(prompt: string, lang: Lang = "ru"): Promise<string> {
   "use cache: remote";
   cacheLife("weeks");
 
@@ -73,7 +74,7 @@ export async function generateCached(prompt: string): Promise<string> {
 
   const { text } = await generateText({
     model,
-    instructions: SYSTEM,
+    instructions: systemPrompt(lang),
     prompt,
     maxOutputTokens: 4096,
     maxRetries: 0,

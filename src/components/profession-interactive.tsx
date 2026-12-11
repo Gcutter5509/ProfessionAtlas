@@ -1,38 +1,62 @@
 "use client";
 
 import { useState } from "react";
-import { formatStudy, type Profession, TRAITS } from "@/data/professions";
-import { gradient, SPHERE_THEME } from "./art";
 import { estimate } from "@/data/cities";
+import type { Profession } from "@/data/professions";
+import { formatStudyI18n, placeWhereI18n, traitLabel } from "@/lib/i18n-data";
 import { formatMoney } from "@/lib/money";
+import { gradient, SPHERE_THEME } from "./art";
 import { useCity } from "./city";
+import { useI18n } from "./i18n";
 
 /** Путь к профессии по шагам: школа → учёба → первая работа → опыт → эксперт */
 export function CareerPath({ p }: { p: Profession }) {
   const { place } = useCity();
+  const { lang, t } = useI18n();
   const [active, setActive] = useState(0);
   const theme = SPHERE_THEME[p.sphere];
-  const k = (i: number) => formatMoney(estimate(place, p.salary[i]), place.currency);
+  const k = (i: number) => formatMoney(estimate(place, p.salary[i]), place.currency, { lang });
+  const yearsText = formatStudyI18n(p.study.years, lang);
 
   const steps = [
-    { title: "Школа", when: "10–11 класс", head: "Готовься к ЕНТ", body: `Профильные предметы: ${p.ent}. Чем выше баллы, тем больше шансов на грант.` },
     {
-      title: "Учёба",
-      when: p.study.years ? formatStudy(p.study.years) : "несколько месяцев",
-      head: p.study.years ? `Учиться ${formatStudy(p.study.years)}` : "Можно начать с курсов",
+      title: t.profession.stepSchool,
+      when: t.profession.stepSchoolWhen,
+      head: t.profession.stepSchoolHead,
+      body: t.profession.stepSchoolBody(p.ent),
+    },
+    {
+      title: t.profession.stepStudy,
+      when: p.study.years ? yearsText : t.profession.stepStudyFewMonths,
+      head: p.study.years ? t.profession.stepStudyHeadYears(yearsText) : t.profession.stepStudyHeadCourses,
       body: p.study.path,
     },
-    { title: "Первая работа", when: "0–1 год", head: `Около ${k(0)} в месяц`, body: `Начинаешь с простых задач под присмотром опытных коллег. Где искать: ${p.workplaces.slice(0, 2).join(", ")}.` },
-    { title: "Опыт", when: "2–5 лет", head: `Около ${k(1)} в месяц`, body: `Работаешь самостоятельно. Ключевые навыки на этом этапе: ${p.skills.slice(0, 3).join(", ")}.` },
-    { title: "Эксперт", when: "5+ лет", head: `До ${k(2)} в месяц`, body: "Берёшь сложные задачи, учишь новичков, можешь вырасти до руководителя или открыть своё дело." },
+    {
+      title: t.profession.stepFirstJob,
+      when: t.profession.stepFirstJobWhen,
+      head: t.profession.stepFirstJobHead(k(0)),
+      body: t.profession.stepFirstJobBody(p.workplaces.slice(0, 2).join(", ")),
+    },
+    {
+      title: t.profession.stepExperience,
+      when: t.profession.stepExperienceWhen,
+      head: t.profession.stepExperienceHead(k(1)),
+      body: t.profession.stepExperienceBody(p.skills.slice(0, 3).join(", ")),
+    },
+    {
+      title: t.profession.stepExpert,
+      when: t.profession.stepExpertWhen,
+      head: t.profession.stepExpertHead(k(2)),
+      body: t.profession.stepExpertBody,
+    },
   ];
   const s = steps[active];
 
   return (
     <section className="reveal rounded-2xl border border-line bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-semibold">Путь к профессии</h2>
-        <span className="text-xs text-muted">Нажимай на шаги · зарплата {place.where}</span>
+        <h2 className="text-lg font-semibold">{t.profession.careerPathTitle}</h2>
+        <span className="text-xs text-muted">{t.profession.careerPathHint(placeWhereI18n(place, lang))}</span>
       </div>
 
       <ol className="relative mt-5 grid grid-cols-5 gap-1">
@@ -59,9 +83,7 @@ export function CareerPath({ p }: { p: Profession }) {
       </ol>
 
       <div key={active} className="fade-up mt-5 rounded-xl bg-accent-soft p-4">
-        <div className="text-xs font-medium uppercase tracking-wide text-accent">
-          {s.when}
-        </div>
+        <div className="text-xs font-medium uppercase tracking-wide text-accent">{s.when}</div>
         <div className="mt-1 text-lg font-semibold">{s.head}</div>
         <p className="mt-1 text-sm text-muted">{s.body}</p>
         <div className="mt-3 flex gap-2">
@@ -77,7 +99,7 @@ export function CareerPath({ p }: { p: Profession }) {
             disabled={active === steps.length - 1}
             className="rounded-lg border border-line px-3 py-1 text-sm disabled:opacity-40"
           >
-            Дальше →
+            {t.profession.nextBtn}
           </button>
         </div>
       </div>
@@ -85,31 +107,32 @@ export function CareerPath({ p }: { p: Profession }) {
   );
 }
 
-/** Что делает / Навыки / Где работать — вкладками, а не одной длинной простынёй */
+/** Что делает / Навыки / Где работать — вкладками */
 export function ProfessionTabs({ p }: { p: Profession }) {
+  const { t } = useI18n();
   const tabs = [
-    { id: "tasks", label: "Что делает", items: p.tasks },
-    { id: "skills", label: "Навыки", items: p.skills },
-    { id: "work", label: "Где работать", items: p.workplaces },
+    { id: "tasks", label: t.profession.tabTasks, items: p.tasks },
+    { id: "skills", label: t.profession.tabSkills, items: p.skills },
+    { id: "work", label: t.profession.tabWork, items: p.workplaces },
   ] as const;
   const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("tasks");
-  const current = tabs.find((t) => t.id === tab)!;
+  const current = tabs.find((x) => x.id === tab)!;
   const theme = SPHERE_THEME[p.sphere];
 
   return (
     <section className="reveal rounded-2xl border border-line bg-card p-4 sm:p-5">
       <div role="tablist" className="flex gap-1 rounded-xl bg-accent-soft p-1">
-        {tabs.map((t) => (
+        {tabs.map((x) => (
           <button
-            key={t.id}
+            key={x.id}
             role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setTab(t.id)}
+            aria-selected={tab === x.id}
+            onClick={() => setTab(x.id)}
             className={`flex-1 rounded-lg px-2 py-2 text-sm font-medium transition ${
-              tab === t.id ? "bg-card shadow" : "text-muted hover:text-foreground"
+              tab === x.id ? "bg-card shadow" : "text-muted hover:text-foreground"
             }`}
           >
-            {t.label}
+            {x.label}
           </button>
         ))}
       </div>
@@ -132,6 +155,7 @@ export function ProfessionTabs({ p }: { p: Profession }) {
 
 /** Мини-проверка: отвечаешь «да/нет» про себя — видишь, насколько профессия по характеру */
 export function FitCheck({ p }: { p: Profession }) {
+  const { lang, t } = useI18n();
   const [ans, setAns] = useState<Record<string, boolean>>({});
   const answered = Object.keys(ans).length;
   const yes = Object.values(ans).filter(Boolean).length;
@@ -140,24 +164,28 @@ export function FitCheck({ p }: { p: Profession }) {
 
   return (
     <section className="reveal rounded-2xl border border-line bg-card p-4 sm:p-5">
-      <h2 className="text-lg font-semibold">Подходит ли тебе?</h2>
-      <p className="mt-1 text-sm text-muted">Ответь честно — это про тебя?</p>
+      <h2 className="text-lg font-semibold">{t.profession.fitTitle}</h2>
+      <p className="mt-1 text-sm text-muted">{t.profession.fitSub}</p>
       <div className="mt-4 space-y-3">
-        {p.traits.map((t) => (
-          <div key={t} className="flex flex-col gap-2 rounded-xl border border-line p-3 sm:flex-row sm:items-center">
+        {p.traits.map((tr) => (
+          <div key={tr} className="flex flex-col gap-2 rounded-xl border border-line p-3 sm:flex-row sm:items-center">
             <p className="flex-1 text-sm">
-              Ты <b>{TRAITS[t].about}</b>?
+              {t.profession.fitYou} <b>{traitLabel(tr, lang).about}</b>?
             </p>
             <div className="flex shrink-0 gap-2">
               {[true, false].map((v) => (
                 <button
                   key={String(v)}
-                  onClick={() => setAns({ ...ans, [t]: v })}
+                  onClick={() => setAns({ ...ans, [tr]: v })}
                   className={`rounded-lg border px-4 py-1.5 text-sm transition ${
-                    ans[t] === v ? (v ? "border-emerald-500 bg-emerald-500 text-white" : "border-slate-400 bg-slate-400 text-white") : "border-line hover:border-accent"
+                    ans[tr] === v
+                      ? v
+                        ? "border-emerald-500 bg-emerald-500 text-white"
+                        : "border-slate-400 bg-slate-400 text-white"
+                      : "border-line hover:border-accent"
                   }`}
                 >
-                  {v ? "Да" : "Не очень"}
+                  {v ? t.profession.fitYes : t.profession.fitNo}
                 </button>
               ))}
             </div>
@@ -172,13 +200,7 @@ export function FitCheck({ p }: { p: Profession }) {
           >
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-card">{pct}%</span>
           </div>
-          <p className="text-sm">
-            {pct === 100
-              ? "По характеру — отличное совпадение! Загляни на день открытых дверей и посмотри работу вживую."
-              : pct >= 50
-                ? "Неплохое совпадение. Чего-то может не хватать, но многое развивается с опытом."
-                : "Похоже, эта работа не очень в твоём характере. Посмотри похожие профессии ниже или пройди тест."}
-          </p>
+          <p className="text-sm">{pct === 100 ? t.profession.fitHigh : pct >= 50 ? t.profession.fitMid : t.profession.fitLow}</p>
         </div>
       )}
     </section>

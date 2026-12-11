@@ -8,10 +8,58 @@
   --line: #e3e6ee;
   --accent: #2f5bea;
   --accent-soft: #e8eeff;
+  --hero-to: #6366f1;
+}
+
+:root[data-accent="emerald"] {
+  --accent: #059669;
+  --accent-soft: #e6f7f0;
+  --hero-to: #0d9488;
+}
+
+:root[data-accent="violet"] {
+  --accent: #7c3aed;
+  --accent-soft: #f1e9ff;
+  --hero-to: #ec4899;
+}
+
+:root[data-accent="amber"] {
+  --accent: #d97706;
+  --accent-soft: #fef3e2;
+  --hero-to: #ea580c;
+}
+
+:root[data-theme="dark"] {
+  --background: #0f1117;
+  --foreground: #e9ebf2;
+  --card: #181b24;
+  --muted: #9aa1b3;
+  --line: #2a2f3d;
+  --accent: #7b9bff;
+  --accent-soft: #1d2540;
+  --hero-to: #4f46e5;
+}
+
+:root[data-theme="dark"][data-accent="emerald"] {
+  --accent: #34d399;
+  --accent-soft: #132c24;
+  --hero-to: #0f766e;
+}
+
+:root[data-theme="dark"][data-accent="violet"] {
+  --accent: #a78bfa;
+  --accent-soft: #261d40;
+  --hero-to: #be185d;
+}
+
+:root[data-theme="dark"][data-accent="amber"] {
+  --accent: #fbbf24;
+  --accent-soft: #332512;
+  --hero-to: #c2410c;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --background: #0f1117;
     --foreground: #e9ebf2;
     --card: #181b24;
@@ -19,6 +67,25 @@
     --line: #2a2f3d;
     --accent: #7b9bff;
     --accent-soft: #1d2540;
+    --hero-to: #4f46e5;
+  }
+
+  :root:not([data-theme="light"])[data-accent="emerald"] {
+    --accent: #34d399;
+    --accent-soft: #132c24;
+    --hero-to: #0f766e;
+  }
+
+  :root:not([data-theme="light"])[data-accent="violet"] {
+    --accent: #a78bfa;
+    --accent-soft: #261d40;
+    --hero-to: #be185d;
+  }
+
+  :root:not([data-theme="light"])[data-accent="amber"] {
+    --accent: #fbbf24;
+    --accent-soft: #332512;
+    --hero-to: #c2410c;
   }
 }
 
@@ -101,9 +168,18 @@ body {
   --accent: color-mix(in srgb, var(--sphere) 85%, var(--foreground));
   --accent-soft: color-mix(in srgb, var(--sphere) 12%, var(--card));
 }
+:root[data-theme="dark"] .sphere-accent {
+  --accent: color-mix(in srgb, var(--sphere) 70%, var(--foreground));
+  --accent-soft: color-mix(in srgb, var(--sphere) 22%, var(--card));
+}
 @media (prefers-color-scheme: dark) {
-  .sphere-accent {
+  :root:not([data-theme="light"]) .sphere-accent {
     --accent: color-mix(in srgb, var(--sphere) 70%, var(--foreground));
     --accent-soft: color-mix(in srgb, var(--sphere) 22%, var(--card));
   }
+}
+
+/* Градиент главного баннера и барабана, подстраивается под акцентную тему */
+.hero-gradient {
+  background-image: linear-gradient(to bottom right, var(--accent), var(--hero-to));
 }

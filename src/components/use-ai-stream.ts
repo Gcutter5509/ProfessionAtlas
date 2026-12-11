@@ -1,9 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useI18n } from "./i18n";
 
 /** Отправляет запрос в /api/ai и постепенно собирает текстовый поток */
 export function useAiStream() {
+  const { t } = useI18n();
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,7 +26,7 @@ export function useAiStream() {
         signal: ac.signal,
       });
       if (!res.ok || !res.body) {
-        setError((await res.text()) || `Ошибка ${res.status}`);
+        setError((await res.text()) || t.aiErrors.status(res.status));
         return;
       }
       const reader = res.body.getReader();
@@ -36,9 +38,9 @@ export function useAiStream() {
         acc += decoder.decode(value, { stream: true });
         setText(acc);
       }
-      if (!acc.trim()) setError("ИИ не вернул ответ. Попробуй ещё раз.");
+      if (!acc.trim()) setError(t.aiErrors.empty);
     } catch (e) {
-      if ((e as Error).name !== "AbortError") setError("Не удалось связаться с сервером");
+      if ((e as Error).name !== "AbortError") setError(t.aiErrors.network);
     } finally {
       if (abortRef.current === ac) setLoading(false);
     }

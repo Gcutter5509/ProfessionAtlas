@@ -3,14 +3,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { formatStudy, type Profession, PROFESSIONS, SPHERES, TRAITS } from "@/data/professions";
-import { gradient, SPHERE_THEME, SphereArt, textColor } from "./art";
 import { estimate } from "@/data/cities";
+import { type Profession, PROFESSIONS, SPHERES } from "@/data/professions";
+import { formatStudyI18n, placeNameI18n, placeWhereI18n, sphereLabel, traitLabel } from "@/lib/i18n-data";
 import { formatMoney } from "@/lib/money";
-import { AdBanner } from "./ad-slot";
+import { localizeProfession } from "@/lib/professions-i18n";
 import { plainText } from "@/lib/typograf";
+import { AdBanner } from "./ad-slot";
+import { gradient, SPHERE_THEME, SphereArt, textColor } from "./art";
 import { useCity } from "./city";
 import { CityMarket, liveSalary, useCityOverview } from "./city-market";
+import { useI18n } from "./i18n";
 import { Markdown } from "./markdown";
 import { Mascot } from "./mascot";
 import { useAiStream } from "./use-ai-stream";
@@ -19,6 +22,7 @@ type Sort = "name" | "salary" | "study" | "demand";
 
 export function Catalog() {
   const { place } = useCity();
+  const { lang, intl, t } = useI18n();
   const [q, setQ] = useState("");
   const [sphere, setSphere] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>("name");
@@ -38,9 +42,11 @@ export function Catalog() {
     setCompare((c) => (c.includes(slug) ? c.filter((x) => x !== slug) : c.length >= 3 ? [...c.slice(1), slug] : [...c, slug]));
   }
 
+  const localizedProfessions = useMemo(() => PROFESSIONS.map((p) => localizeProfession(p, lang)), [lang]);
+
   const available = useMemo(
-    () => PROFESSIONS.filter((p) => bySlug.get(p.slug)?.found !== 0),
-    [bySlug],
+    () => localizedProfessions.filter((p) => bySlug.get(p.slug)?.found !== 0),
+    [localizedProfessions, bySlug],
   );
 
   const list = useMemo(() => {
@@ -48,7 +54,7 @@ export function Catalog() {
     const filtered = available.filter(
       (p) =>
         (!sphere || p.sphere === sphere) &&
-        (!needle || plainText(`${p.name} ${p.short}`.toLowerCase()).includes(needle)),
+        (!needle || plainText(`${p.name} ${p.short} ${sphereLabel(p.sphere, lang)}`.toLowerCase()).includes(needle)),
     );
     return filtered.sort((a, b) =>
       sort === "salary"
@@ -57,10 +63,10 @@ export function Catalog() {
           ? (bySlug.get(b.slug)?.found ?? -1) - (bySlug.get(a.slug)?.found ?? -1)
           : sort === "study"
             ? a.study.years - b.study.years
-            : a.name.localeCompare(b.name, "ru"),
+            : a.name.localeCompare(b.name, intl),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- salaryOf зависит только от bySlug и place
-  }, [available, q, sphere, sort, bySlug, place.key, place.kztRate]);
+  }, [available, q, sphere, sort, bySlug, place.key, place.kztRate, lang, intl]);
 
   return (
     <div className="space-y-5">
@@ -71,20 +77,20 @@ export function Catalog() {
           onChange={(e) => setSort(e.target.value as Sort)}
           className="rounded-xl border border-line bg-card px-3 py-2.5"
         >
-          <option value="name">По алфавиту</option>
-          <option value="demand">Больше всего вакансий</option>
-          <option value="salary">Сначала с высокой зарплатой</option>
-          <option value="study">Сначала с коротким обучением</option>
+          <option value="name">{t.catalog.sortName}</option>
+          <option value="demand">{t.catalog.sortDemand}</option>
+          <option value="salary">{t.catalog.sortSalary}</option>
+          <option value="study">{t.catalog.sortStudy}</option>
         </select>
       </div>
 
       <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
         <Chip active={!sphere} onClick={() => setSphere(null)}>
-          Все сферы
+          {t.catalog.allSpheres}
         </Chip>
         {SPHERES.map((s) => (
           <Chip key={s} active={sphere === s} onClick={() => setSphere(s)} color={gradient(SPHERE_THEME[s])}>
-            {s}
+            {sphereLabel(s, lang)}
           </Chip>
         ))}
       </div>
@@ -96,7 +102,7 @@ export function Catalog() {
       <Roulette items={available} />
 
       <p className="text-sm text-muted">
-        Найдено: <b className="text-foreground">{list.length}</b> · {place.where}
+        {t.catalog.foundCount} <b className="text-foreground">{list.length}</b> · {placeWhereI18n(place, lang)}
       </p>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -116,15 +122,15 @@ export function Catalog() {
 
       {compare.length > 0 && (
         <div className="fade-up sticky bottom-3 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-accent bg-card/95 p-3 shadow-xl backdrop-blur">
-          <span className="text-sm text-muted">Сравнение:</span>
+          <span className="text-sm text-muted">{t.catalog.compareBar}</span>
           {compare.map((slug) => {
-            const p = PROFESSIONS.find((x) => x.slug === slug)!;
+            const p = localizedProfessions.find((x) => x.slug === slug)!;
             return (
               <button
                 key={slug}
                 onClick={() => toggleCompare(slug)}
                 className="flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-sm hover:border-red-400"
-                title="Убрать из сравнения"
+                title={t.catalog.compareRemoveTitle}
               >
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: gradient(SPHERE_THEME[p.sphere]) }} />
                 {p.name}
@@ -137,7 +143,7 @@ export function Catalog() {
             disabled={compare.length < 2}
             className="ml-auto rounded-xl bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
           >
-            {compare.length < 2 ? "Выбери ещё одну" : "Сравнить"}
+            {compare.length < 2 ? t.catalog.comparePickOneMore : t.catalog.compareBtn}
           </button>
         </div>
       )}
@@ -163,6 +169,7 @@ function SearchBox({
   bySlug: Map<string, { found: number }>;
 }) {
   const router = useRouter();
+  const { lang, intl, t } = useI18n();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -179,20 +186,20 @@ function SearchBox({
     const needle = plainText(value.trim().toLowerCase());
     if (!needle) {
       return [...items]
-        .sort((a, b) => (bySlug.get(b.slug)?.found ?? -1) - (bySlug.get(a.slug)?.found ?? -1) || a.name.localeCompare(b.name, "ru"))
+        .sort((a, b) => (bySlug.get(b.slug)?.found ?? -1) - (bySlug.get(a.slug)?.found ?? -1) || a.name.localeCompare(b.name, intl))
         .slice(0, 6);
     }
     const scored: { p: Profession; rank: number }[] = [];
     for (const p of items) {
       const name = plainText(p.name.toLowerCase());
-      const rest = plainText(`${p.short} ${p.sphere}`.toLowerCase());
+      const rest = plainText(`${p.short} ${sphereLabel(p.sphere, lang)}`.toLowerCase());
       if (name.startsWith(needle)) scored.push({ p, rank: 0 });
       else if (name.includes(needle)) scored.push({ p, rank: 1 });
       else if (rest.includes(needle)) scored.push({ p, rank: 2 });
     }
-    scored.sort((a, b) => a.rank - b.rank || a.p.name.localeCompare(b.p.name, "ru"));
+    scored.sort((a, b) => a.rank - b.rank || a.p.name.localeCompare(b.p.name, intl));
     return scored.slice(0, 8).map((x) => x.p);
-  }, [value, items, bySlug]);
+  }, [value, items, bySlug, lang, intl]);
 
   const showList = open && suggestions.length > 0;
   const activeIdx = active >= suggestions.length ? -1 : active;
@@ -248,13 +255,13 @@ function SearchBox({
           setActive(-1);
         }}
         onKeyDown={onKeyDown}
-        placeholder="Поиск профессии: врач, программист, дизайнер…"
+        placeholder={t.catalog.searchPlaceholder}
         className="w-full rounded-xl border border-line bg-card py-2.5 pl-4 pr-9 outline-none focus:border-accent"
       />
       {value && (
         <button
           type="button"
-          aria-label="Очистить поиск"
+          aria-label={t.catalog.clearSearch}
           onClick={() => {
             onChange("");
             setActive(-1);
@@ -288,7 +295,7 @@ function SearchBox({
                     style={{ background: gradient(SPHERE_THEME[p.sphere]) }}
                   />
                   <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
-                  <span className="hidden shrink-0 text-xs text-muted sm:inline">{p.sphere}</span>
+                  <span className="hidden shrink-0 text-xs text-muted sm:inline">{sphereLabel(p.sphere, lang)}</span>
                   <span className="shrink-0 text-xs text-muted">→</span>
                 </button>
               </li>
@@ -336,14 +343,13 @@ function ProfessionCard({
 }: {
   p: Profession;
   salary: { value: number; live: boolean };
-  /** Валюта страны и сайт hh — для подписей */
   currency: string;
   site: string;
-  /** undefined — ещё загружаем, null — нет данных */
   vacancies?: number | null;
   selected: boolean;
   onCompare: () => void;
 }) {
+  const { lang, intl, t } = useI18n();
   const theme = SPHERE_THEME[p.sphere];
   return (
     <div
@@ -355,20 +361,20 @@ function ProfessionCard({
         <SphereArt sphere={p.sphere} seed={p.slug} className="h-28 transition-transform duration-500 group-hover:scale-105" />
         <div className="flex flex-1 flex-col p-4 sm:p-5">
           <span className="text-xs font-medium" style={{ color: textColor(theme) }}>
-            {p.sphere}
+            {sphereLabel(p.sphere, lang)}
           </span>
           <h3 className="mt-1 font-semibold leading-snug group-hover:text-accent">{p.name}</h3>
           <p className="mt-2 flex-1 text-sm text-muted">{p.short}</p>
           <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
             <div className="rounded-lg bg-accent-soft px-3 py-2">
-              <div className="text-xs text-muted" title={salary.live ? `Медиана по вакансиям ${site}` : "Оценка по базе"}>
-                Зарплата
+              <div className="text-xs text-muted" title={salary.live ? t.catalog.salaryLiveTitle(site) : t.catalog.salaryEstTitle}>
+                {t.catalog.salary}
               </div>
-              <div className="font-semibold">~{formatMoney(salary.value, currency)}</div>
+              <div className="font-semibold">~{formatMoney(salary.value, currency, { lang })}</div>
             </div>
             <div className="rounded-lg bg-accent-soft px-3 py-2">
-              <div className="text-xs text-muted">Учиться</div>
-              <div className="font-semibold">{formatStudy(p.study.years)}</div>
+              <div className="text-xs text-muted">{t.catalog.study}</div>
+              <div className="font-semibold">{formatStudyI18n(p.study.years, lang)}</div>
             </div>
           </div>
           {vacancies !== null && (
@@ -376,18 +382,18 @@ function ProfessionCard({
               {vacancies === undefined ? (
                 <span className="inline-block h-3 w-28 animate-pulse rounded bg-accent-soft align-middle" />
               ) : vacancies === 0 ? (
-                "Нет вакансий"
+                t.catalog.noVacancies
               ) : (
                 <>
-                  Вакансий: <b className="text-foreground">{vacancies.toLocaleString("ru-RU")}</b>
+                  {t.catalog.vacanciesCount} <b className="text-foreground">{vacancies.toLocaleString(intl)}</b>
                 </>
               )}
             </div>
           )}
           <div className="mt-3 flex flex-wrap gap-1">
-            {p.traits.map((t) => (
-              <span key={t} className="rounded-full border border-line px-2 py-0.5 text-xs text-muted">
-                {TRAITS[t].name}
+            {p.traits.map((tr) => (
+              <span key={tr} className="rounded-full border border-line px-2 py-0.5 text-xs text-muted">
+                {traitLabel(tr, lang).name}
               </span>
             ))}
           </div>
@@ -400,7 +406,7 @@ function ProfessionCard({
           selected ? "bg-accent text-white" : "bg-white/90 text-slate-800 hover:bg-white"
         }`}
       >
-        {selected ? "✓ В сравнении" : "+ Сравнить"}
+        {selected ? t.catalog.compareAdded : t.catalog.compareAdd}
       </button>
     </div>
   );
@@ -408,6 +414,7 @@ function ProfessionCard({
 
 /** «Случайная профессия»: барабан крутится и останавливается на одной из профессий */
 function Roulette({ items }: { items: Profession[] }) {
+  const { lang, t } = useI18n();
   const [slug, setSlug] = useState<string | null>(null);
   const [spinning, setSpinning] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -436,7 +443,7 @@ function Roulette({ items }: { items: Profession[] }) {
       {p ? (
         <SphereArt sphere={p.sphere} seed={p.slug} className="h-28 shrink-0 sm:h-auto sm:w-56" />
       ) : (
-        <div className="flex h-32 shrink-0 items-end justify-center overflow-hidden bg-gradient-to-br from-accent to-indigo-500 sm:h-auto sm:min-h-36 sm:w-56">
+        <div className="hero-gradient flex h-32 shrink-0 items-end justify-center overflow-hidden sm:h-auto sm:min-h-36 sm:w-56">
           <Mascot variant="blindfold" className="-mb-2 h-full max-h-40 w-auto" />
         </div>
       )}
@@ -444,21 +451,21 @@ function Roulette({ items }: { items: Profession[] }) {
         <div className="min-w-0 flex-1">
           {p ? (
             <>
-              <div className="text-xs text-muted">{p.sphere}</div>
+              <div className="text-xs text-muted">{sphereLabel(p.sphere, lang)}</div>
               <div className={`text-lg font-semibold ${spinning ? "opacity-70" : "pop"}`}>{p.name}</div>
               {!spinning && <p className="mt-1 text-sm text-muted">{p.short}</p>}
             </>
           ) : (
             <>
-              <div className="text-lg font-semibold">Не знаешь, с чего начать?</div>
-              <p className="mt-1 text-sm text-muted">Открой случайную профессию.</p>
+              <div className="text-lg font-semibold">{t.catalog.rouletteTitle}</div>
+              <p className="mt-1 text-sm text-muted">{t.catalog.rouletteSub}</p>
             </>
           )}
         </div>
         <div className="flex shrink-0 gap-2">
           {p && !spinning && (
             <Link href={`/professions/${p.slug}`} className="rounded-xl border border-line px-4 py-2 text-sm font-medium hover:border-accent">
-              Подробнее
+              {t.catalog.rouletteMore}
             </Link>
           )}
           <button
@@ -466,7 +473,7 @@ function Roulette({ items }: { items: Profession[] }) {
             disabled={spinning}
             className="rounded-xl bg-accent px-4 py-2 text-sm font-medium text-white disabled:opacity-70"
           >
-            {spinning ? "Крутим…" : p ? "Ещё раз" : "Случайная профессия"}
+            {spinning ? t.catalog.rouletteSpinning : p ? t.catalog.rouletteAgain : t.catalog.rouletteStart}
           </button>
         </div>
       </div>
@@ -476,7 +483,8 @@ function Roulette({ items }: { items: Profession[] }) {
 
 function CompareDialog({ slugs, onClose }: { slugs: string[]; onClose: () => void }) {
   const { place } = useCity();
-  const items = slugs.map((s) => PROFESSIONS.find((p) => p.slug === s)!);
+  const { lang, t } = useI18n();
+  const items = slugs.map((s) => localizeProfession(PROFESSIONS.find((p) => p.slug === s)!, lang));
   const maxSalary = Math.max(...items.map((p) => p.salary[2]));
 
   useEffect(() => {
@@ -489,16 +497,18 @@ function CompareDialog({ slugs, onClose }: { slugs: string[]; onClose: () => voi
     };
   }, [onClose]);
 
+  const levelLabels = [t.catalog.compareBeginner, t.catalog.compareExperienced, t.catalog.compareExpert];
+
   const rows: { label: string; render: (p: Profession) => React.ReactNode }[] = [
     {
-      label: `Зарплата, ${place.name}`,
+      label: `${t.catalog.compareSalary}, ${placeNameI18n(place, lang)}`,
       render: (p) => (
         <div className="space-y-1.5">
-          {["Начинающий", "Опытный", "Эксперт"].map((l, i) => (
+          {levelLabels.map((l, i) => (
             <div key={l}>
               <div className="flex justify-between gap-2 text-xs">
                 <span className="text-muted">{l}</span>
-                <b>{formatMoney(estimate(place, p.salary[i]), place.currency)}</b>
+                <b>{formatMoney(estimate(place, p.salary[i]), place.currency, { lang })}</b>
               </div>
               <div className="mt-0.5 h-1.5 rounded-full bg-accent-soft">
                 <div
@@ -511,11 +521,19 @@ function CompareDialog({ slugs, onClose }: { slugs: string[]; onClose: () => voi
         </div>
       ),
     },
-    { label: "Обучение", render: (p) => <><b>{formatStudy(p.study.years)}</b><div className="mt-1 text-xs text-muted">{p.study.path}</div></> },
-    { label: "Предметы ЕНТ", render: (p) => p.ent },
-    { label: "Тип личности", render: (p) => p.traits.map((t) => TRAITS[t].name).join(", ") },
-    { label: "Навыки", render: (p) => p.skills.slice(0, 4).join(", ") },
-    { label: "Польза людям", render: (p) => p.benefit },
+    {
+      label: t.catalog.compareStudy,
+      render: (p) => (
+        <>
+          <b>{formatStudyI18n(p.study.years, lang)}</b>
+          <div className="mt-1 text-xs text-muted">{p.study.path}</div>
+        </>
+      ),
+    },
+    { label: t.catalog.compareEnt, render: (p) => p.ent },
+    { label: t.catalog.compareTraits, render: (p) => p.traits.map((tr) => traitLabel(tr, lang).name).join(", ") },
+    { label: t.catalog.compareSkills, render: (p) => p.skills.slice(0, 4).join(", ") },
+    { label: t.catalog.compareBenefit, render: (p) => p.benefit },
   ];
 
   return (
@@ -523,14 +541,14 @@ function CompareDialog({ slugs, onClose }: { slugs: string[]; onClose: () => voi
       <div
         role="dialog"
         aria-modal
-        aria-label="Сравнение профессий"
+        aria-label={t.catalog.compareTitle}
         onClick={(e) => e.stopPropagation()}
         className="fade-up max-h-[90vh] w-full max-w-5xl overflow-auto rounded-t-3xl bg-card shadow-2xl sm:rounded-3xl"
       >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-card px-4 py-3 sm:px-6">
-          <h2 className="text-lg font-semibold">Сравнение профессий</h2>
+          <h2 className="text-lg font-semibold">{t.catalog.compareTitle}</h2>
           <button onClick={onClose} className="rounded-lg px-3 py-1 text-sm text-muted hover:text-foreground">
-            Закрыть ✕
+            {t.catalog.close}
           </button>
         </div>
         <div className="overflow-x-auto p-4 sm:p-6">
@@ -561,35 +579,36 @@ function CompareDialog({ slugs, onClose }: { slugs: string[]; onClose: () => voi
 
 function AskAnyProfession({ initial }: { initial: string }) {
   const { place } = useCity();
+  const { lang, t } = useI18n();
   const [name, setName] = useState("");
   const ai = useAiStream();
   const value = name || initial;
 
   return (
     <section className="rounded-2xl border border-dashed border-accent bg-card p-5">
-      <h2 className="font-semibold">Не нашёл профессию? Спроси ИИ</h2>
-      <p className="mt-1 text-sm text-muted">
-        Напиши название — ИИ расскажет о профессии, обучении и зарплате.
-      </p>
+      <h2 className="font-semibold">{t.catalog.askTitle}</h2>
+      <p className="mt-1 text-sm text-muted">{t.catalog.askSub}</p>
       <form
         className="mt-3 flex flex-col gap-2 sm:flex-row"
         onSubmit={(e) => {
           e.preventDefault();
-          if (value.trim()) ai.run({ kind: "free", name: value, country: place.country.id, city: place.city.hhId, format: place.format });
+          if (value.trim()) {
+            ai.run({ kind: "free", name: value, country: place.country.id, city: place.city.hhId, format: place.format, lang });
+          }
         }}
       >
         <input
           value={value}
           onChange={(e) => setName(e.target.value)}
           maxLength={80}
-          placeholder="Например: сомелье, урбанист, пилот дронов"
+          placeholder={t.catalog.askPlaceholder}
           className="flex-1 rounded-xl border border-line bg-background px-4 py-2 outline-none focus:border-accent"
         />
         <button
           disabled={ai.loading}
           className="rounded-xl bg-accent px-4 py-2.5 font-medium text-white disabled:opacity-60 sm:py-2"
         >
-          {ai.loading ? "Пишу…" : "Рассказать"}
+          {ai.loading ? t.catalog.askLoading : t.catalog.askSubmit}
         </button>
       </form>
       {ai.error && <p className="mt-3 text-sm text-red-500">{ai.error}</p>}

@@ -1,46 +1,55 @@
 "use client";
 
 import { allCities, COUNTRIES, type WorkFormat } from "@/data/cities";
+import { cityNameI18n, countryNameI18n } from "@/lib/i18n-data";
 import { useCity } from "./city";
-
-const FORMATS: { id: WorkFormat; label: string; title: string }[] = [
-  { id: "onsite", label: "На месте", title: "На месте работодателя — вакансии в городах выбранной страны" },
-  { id: "remote", label: "Удалённо", title: "Удалённая работа — вакансии со всего мира" },
-];
+import { useI18n } from "./i18n";
 
 const selectClass =
   "min-w-0 rounded-lg border border-line bg-card px-2.5 py-1.5 font-medium outline-none focus:border-accent disabled:opacity-50";
 
 export function CitySelect() {
   const { country, cityId, format, setCountry, setCity, setFormat } = useCity();
+  const { lang, t } = useI18n();
   const remote = format === "remote";
   const all = allCities(country);
+
+  const formats: { id: WorkFormat; label: string; title: string }[] = [
+    { id: "onsite", label: t.controls.onsite, title: t.controls.onsiteTitle },
+    { id: "remote", label: t.controls.remote, title: t.controls.remoteTitle },
+  ];
+
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm">
-      <select aria-label="Страна" value={country.id} onChange={(e) => setCountry(e.target.value)} className={selectClass}>
+    <div className="flex flex-wrap items-center gap-1.5 text-sm">
+      <select
+        aria-label={t.controls.countryAria}
+        value={country.id}
+        onChange={(e) => setCountry(e.target.value)}
+        className={selectClass}
+      >
         {COUNTRIES.map((c) => (
           <option key={c.id} value={c.id}>
-            {c.name}
+            {countryNameI18n(c.id, c.name, lang)}
           </option>
         ))}
       </select>
       <select
-        aria-label="Город"
-        title={remote ? "Для удалённой работы город не важен — ищем по всему миру" : undefined}
+        aria-label={t.controls.cityAria}
+        title={remote ? t.controls.remoteCityTitle : undefined}
         value={cityId}
         disabled={remote}
         onChange={(e) => setCity(e.target.value)}
-        className={`${selectClass} max-w-[10rem] sm:max-w-none`}
+        className={`${selectClass} max-w-[9.5rem] sm:max-w-none`}
       >
-        <option value={all.hhId}>{all.name}</option>
+        <option value={all.hhId}>{t.controls.allCities}</option>
         {country.cities.map((c) => (
           <option key={c.hhId} value={c.hhId}>
-            {c.name}
+            {cityNameI18n(c.hhId, c.name, lang)}
           </option>
         ))}
       </select>
-      <div role="radiogroup" aria-label="Формат работы" className="flex rounded-lg border border-line bg-card p-0.5">
-        {FORMATS.map((f) => (
+      <div role="radiogroup" aria-label={t.controls.workFormatAria} className="flex rounded-lg border border-line bg-card p-0.5">
+        {formats.map((f) => (
           <button
             key={f.id}
             type="button"
