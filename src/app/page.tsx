@@ -11,8 +11,7 @@ export default function Home() {
             Не знаешь, куда поступать после школы? Давай разберёмся вместе.
           </h1>
           <p className="mt-4 max-w-2xl text-white/85">
-            60+ профессий с описанием, зарплатами по городам Казахстана, России и соседних стран, вакансиями с hh,
-            сроками обучения и нужными навыками. Нажми на профессию — ИИ расскажет о ней подробно.
+            60+ профессий с зарплатами, вакансиями и сроками обучения. Выбери профессию — ИИ расскажет подробнее.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Link href="/test" className="rounded-xl bg-white px-5 py-3 text-center font-semibold text-accent hover:bg-white/90 sm:py-2.5">

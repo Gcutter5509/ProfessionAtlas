@@ -95,9 +95,7 @@ export function Catalog() {
       <Roulette />
 
       <p className="text-sm text-muted">
-        Найдено: {list.length}. Зарплаты и вакансии — <b className="text-foreground">{place.where}</b>: медиана по
-        вакансиям {place.country.site}, а где их мало — оценка для опытного специалиста. Отметь до трёх профессий кнопкой «Сравнить», чтобы
-        увидеть их рядом.
+        Найдено: <b className="text-foreground">{list.length}</b> · {place.where}
       </p>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -214,7 +212,7 @@ function ProfessionCard({
           <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
             <div className="rounded-lg bg-accent-soft px-3 py-2">
               <div className="text-xs text-muted" title={salary.live ? `Медиана по вакансиям ${site}` : "Оценка по базе"}>
-                {salary.live ? `Зарплата · ${site}` : "Зарплата · оценка"}
+                Зарплата
               </div>
               <div className="font-semibold">~{formatMoney(salary.value, currency)}</div>
             </div>
@@ -228,10 +226,10 @@ function ProfessionCard({
               {vacancies === undefined ? (
                 <span className="inline-block h-3 w-28 animate-pulse rounded bg-accent-soft align-middle" />
               ) : vacancies === 0 ? (
-                "Сейчас нет вакансий в этом городе"
+                "Нет вакансий"
               ) : (
                 <>
-                  Вакансий на {site}: <b className="text-foreground">{vacancies.toLocaleString("ru-RU")}</b>
+                  Вакансий: <b className="text-foreground">{vacancies.toLocaleString("ru-RU")}</b>
                 </>
               )}
             </div>
@@ -303,7 +301,7 @@ function Roulette() {
           ) : (
             <>
               <div className="text-lg font-semibold">Не знаешь, с чего начать?</div>
-              <p className="mt-1 text-sm text-muted">Крути барабан — откроем случайную профессию, о которой ты, может, и не думал(а).</p>
+              <p className="mt-1 text-sm text-muted">Открой случайную профессию.</p>
             </>
           )}
         </div>
@@ -421,7 +419,7 @@ function AskAnyProfession({ initial }: { initial: string }) {
     <section className="rounded-2xl border border-dashed border-accent bg-card p-5">
       <h2 className="font-semibold">Не нашёл профессию? Спроси ИИ</h2>
       <p className="mt-1 text-sm text-muted">
-        Напиши любую профессию — ИИ расскажет, что это, где учиться в Казахстане и сколько можно зарабатывать.
+        Напиши название — ИИ расскажет о профессии, обучении и зарплате.
       </p>
       <form
         className="mt-3 flex flex-col gap-2 sm:flex-row"

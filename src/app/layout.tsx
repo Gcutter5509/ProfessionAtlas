@@ -66,9 +66,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   Telegram: @dvmb_luck
                 </a>
               </div>
-              <p>
-                Зарплаты — ориентир: живые данные hh или оценка по базе. Проверяй информацию на сайтах вузов и работодателей.
-              </p>
+              <p>Зарплаты и вакансии носят справочный характер.</p>
             </div>
           </footer>
         </CityProvider>

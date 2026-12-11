@@ -3,16 +3,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { type Place, placeQuery } from "@/data/cities";
-import { hhQuery } from "@/data/hh-queries";
 import { PROFESSIONS } from "@/data/professions";
 import type { CityOverview, ProfessionMarket } from "@/lib/city-overview";
 import { gradient, SPHERE_THEME } from "./art";
-import { CURRENCIES, formatMoney } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 
 const fmt = (n: number) => new Intl.NumberFormat("ru-RU").format(Math.round(n));
 const NAME = new Map(PROFESSIONS.map((p) => [p.slug, p]));
-/** Для скольких профессий ищем вакансии (у некоторых поиска нет — см. HH_QUERIES) */
-const SEARCHED = PROFESSIONS.filter((p) => hhQuery(p.slug).query !== null).length;
 
 /** Медиане верим, только если зарплату указали хотя бы в 5 вакансиях */
 export const MIN_SAMPLE = 5;
@@ -54,9 +51,7 @@ export function CityMarket({ place, overview }: { place: Place; overview: Overvi
     return (
       <section className="rounded-2xl border border-line bg-card p-5">
         <h2 className="text-lg font-semibold">{title}</h2>
-        <p className="mt-1 text-sm text-muted">
-          Собираем вакансии {site} по {SEARCHED} профессиям — в первый раз это может занять до 15 секунд…
-        </p>
+        <p className="mt-1 text-sm text-muted">Загружаем вакансии с {site}…</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-20 animate-pulse rounded-xl bg-accent-soft" />
@@ -70,11 +65,7 @@ export function CityMarket({ place, overview }: { place: Place; overview: Overvi
     return (
       <section className="rounded-2xl border border-line bg-card p-5 text-sm">
         <h2 className="text-lg font-semibold">{title}</h2>
-        <p className="mt-1 text-muted">
-          {data?.ok === false && data.reason === "no_token"
-            ? `Подключение к API ${site} не настроено — показываем оценки зарплат по нашей базе.`
-            : `Не удалось получить вакансии с ${site} — показываем оценки зарплат по нашей базе.`}
-        </p>
+        <p className="mt-1 text-muted">Показываем ориентировочные зарплаты по базе.</p>
       </section>
     );
   }
@@ -98,13 +89,13 @@ export function CityMarket({ place, overview }: { place: Place; overview: Overvi
     <section className="rounded-2xl border border-line bg-card p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">{title}</h2>
-        <span className="text-xs text-muted">вакансии {site} на {time}</span>
+        <span className="text-xs text-muted">{site} · {time}</span>
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Stat label="Профессий с открытыми вакансиями" value={`${withJobs.length} из ${ps.length}`} />
-        <Stat label="Профессий без вакансий сейчас" value={String(none.length)} />
-        <Stat label={`Профессий, где зарплату указали в ${MIN_SAMPLE}+ вакансиях`} value={String(paid.length)} />
+        <Stat label="Есть вакансии" value={`${withJobs.length} из ${ps.length}`} />
+        <Stat label="Без вакансий" value={String(none.length)} />
+        <Stat label="С известной зарплатой" value={String(paid.length)} />
       </div>
 
       <div className="mt-5 grid gap-6 md:grid-cols-2">
@@ -114,7 +105,7 @@ export function CityMarket({ place, overview }: { place: Place; overview: Overvi
         />
         <Ranking
           title="Самые высокие зарплаты"
-          hint={`медиана месячных зарплат ${CURRENCIES[place.currency].inName}, только где зарплату указали в ${MIN_SAMPLE}+ вакансиях`}
+          hint={`медиана в месяц (от ${MIN_SAMPLE} вакансий)`}
           items={topPaid.map((m) => ({
             slug: m.slug,
             value: m.median!,
@@ -122,35 +113,6 @@ export function CityMarket({ place, overview }: { place: Place; overview: Overvi
             share: m.median! / maxPaid,
           }))}
         />
-      </div>
-
-      <div className="mt-5 space-y-2 text-xs text-muted">
-        {none.length > 0 && (
-          <p>
-            Сейчас нет вакансий на {site}{" "}
-            {place.format === "remote" ? "на удалёнке" : wholeCountry ? `по всей стране (${place.country.name})` : "в этом городе"}: {none.map((m) => NAME.get(m.slug)?.name).filter(Boolean).join(", ")}.
-          </p>
-        )}
-        {data.skipped.length > 0 && (
-          <p>
-            Не считаем вакансии: {data.skipped.map((s) => NAME.get(s.slug)?.name).filter(Boolean).join(", ")} — причина
-            указана на странице профессии.
-          </p>
-        )}
-        {data.failed.length > 0 && (
-          <p>
-            {site} не ответил по профессиям: {data.failed.map((s) => NAME.get(s)?.name).filter(Boolean).join(", ")}. Попробуй
-            обновить страницу позже.
-          </p>
-        )}
-        <p>
-          Вакансии ищем по названию. Одна вакансия может попасть в две профессии: например, «учитель английского» есть и у
-          учителей, и у преподавателей английского. Зарплаты — как указали работодатели: часть «на руки», часть до вычета
-          налогов. Оплата за смену, час или вахту в расчёт не входит.
-          {place.format === "remote"
-            ? ` Удалённые вакансии — из всех стран, где работает hh; зарплаты в других валютах пересчитаны ${CURRENCIES[place.currency].inName} по курсу hh.`
-            : " Здесь только работа на месте работодателя (включая гибрид и разъездную), без полностью удалённой."}
-        </p>
       </div>
     </section>
   );
