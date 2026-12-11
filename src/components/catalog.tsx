@@ -37,9 +37,14 @@ export function Catalog() {
     setCompare((c) => (c.includes(slug) ? c.filter((x) => x !== slug) : c.length >= 3 ? [...c.slice(1), slug] : [...c, slug]));
   }
 
+  const available = useMemo(
+    () => PROFESSIONS.filter((p) => bySlug.get(p.slug)?.found !== 0),
+    [bySlug],
+  );
+
   const list = useMemo(() => {
     const needle = plainText(q.trim().toLowerCase());
-    const filtered = PROFESSIONS.filter(
+    const filtered = available.filter(
       (p) =>
         (!sphere || p.sphere === sphere) &&
         (!needle || plainText(`${p.name} ${p.short}`.toLowerCase()).includes(needle)),
@@ -54,7 +59,7 @@ export function Catalog() {
             : a.name.localeCompare(b.name, "ru"),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- salaryOf зависит только от bySlug и place
-  }, [q, sphere, sort, bySlug, place.key, place.kztRate]);
+  }, [available, q, sphere, sort, bySlug, place.key, place.kztRate]);
 
   return (
     <div className="space-y-5">
@@ -92,7 +97,7 @@ export function Catalog() {
 
       <AdBanner id="catalog-middle" />
 
-      <Roulette />
+      <Roulette items={available} />
 
       <p className="text-sm text-muted">
         Найдено: <b className="text-foreground">{list.length}</b> · {place.where}
@@ -257,29 +262,29 @@ function ProfessionCard({
 }
 
 /** «Случайная профессия»: барабан крутится и останавливается на одной из профессий */
-function Roulette() {
-  const [idx, setIdx] = useState<number | null>(null);
+function Roulette({ items }: { items: Profession[] }) {
+  const [slug, setSlug] = useState<string | null>(null);
   const [spinning, setSpinning] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
   function spin() {
-    if (spinning) return;
+    if (spinning || items.length === 0) return;
     setSpinning(true);
-    const target = Math.floor(Math.random() * PROFESSIONS.length);
+    const target = items[Math.floor(Math.random() * items.length)].slug;
     const steps = 18;
     let i = 0;
     const tick = () => {
       i++;
-      setIdx(i >= steps ? target : Math.floor(Math.random() * PROFESSIONS.length));
+      setSlug(i >= steps ? target : items[Math.floor(Math.random() * items.length)].slug);
       if (i < steps) timer.current = setTimeout(tick, 40 + i * i * 1.2);
       else setSpinning(false);
     };
     tick();
   }
 
-  const p = idx === null ? null : PROFESSIONS[idx];
+  const p = slug ? (items.find((x) => x.slug === slug) ?? null) : null;
 
   return (
     <section className="flex flex-col gap-4 overflow-hidden rounded-2xl border border-line bg-card sm:flex-row sm:items-stretch">
