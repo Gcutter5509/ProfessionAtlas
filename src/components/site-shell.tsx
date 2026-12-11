@@ -12,28 +12,33 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <header className="z-20 border-b border-line bg-card/90 backdrop-blur sm:sticky sm:top-0">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:py-3">
-          <Link href="/" className="whitespace-nowrap text-base font-bold tracking-tight sm:text-lg">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 xl:flex-nowrap">
+          <Link href="/" className="order-1 shrink-0 whitespace-nowrap text-base font-bold tracking-tight">
             {t.brand}
           </Link>
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-2 sm:order-last">
-            <CitySelect />
-            <HeaderControls />
-          </div>
-          <nav className="no-scrollbar -mx-4 flex w-full gap-1 overflow-x-auto px-3 text-sm text-muted sm:mx-0 sm:w-auto sm:gap-4 sm:overflow-visible sm:px-0">
-            <Link href="/" className="whitespace-nowrap rounded-lg px-2 py-1.5 hover:text-foreground sm:px-0 sm:py-0">
+
+          <nav className="no-scrollbar order-3 -mx-4 flex w-full shrink-0 gap-1 overflow-x-auto px-3 text-sm text-muted md:order-2 md:mx-0 md:w-auto md:gap-3.5 md:overflow-visible md:px-0">
+            <Link href="/" className="whitespace-nowrap rounded-lg px-2 py-1 hover:text-foreground md:px-0 md:py-0">
               {t.nav.catalog}
             </Link>
-            <Link href="/test" className="whitespace-nowrap rounded-lg px-2 py-1.5 hover:text-foreground sm:px-0 sm:py-0">
+            <Link href="/test" className="whitespace-nowrap rounded-lg px-2 py-1 hover:text-foreground md:px-0 md:py-0">
               {t.nav.test}
             </Link>
-            <Link href="/events" className="whitespace-nowrap rounded-lg px-2 py-1.5 hover:text-foreground sm:px-0 sm:py-0">
+            <Link href="/events" className="whitespace-nowrap rounded-lg px-2 py-1 hover:text-foreground md:px-0 md:py-0">
               {t.nav.events}
             </Link>
-            <Link href="/about" className="whitespace-nowrap rounded-lg px-2 py-1.5 hover:text-foreground sm:px-0 sm:py-0">
+            <Link href="/about" className="whitespace-nowrap rounded-lg px-2 py-1 hover:text-foreground md:px-0 md:py-0">
               {t.nav.about}
             </Link>
           </nav>
+
+          <div className="order-4 w-full shrink-0 xl:order-3 xl:ml-auto xl:w-auto">
+            <CitySelect />
+          </div>
+
+          <div className="order-2 ml-auto shrink-0 md:order-3 xl:order-4 xl:ml-0">
+            <HeaderControls />
+          </div>
         </div>
       </header>
       <AdRails />

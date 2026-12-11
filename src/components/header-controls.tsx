@@ -34,7 +34,7 @@ export function HeaderControls() {
       <div
         role="radiogroup"
         aria-label={t.controls.languageLabel}
-        className="flex rounded-lg border border-line bg-card p-0.5 text-xs"
+        className="flex h-8 items-center rounded-lg border border-line bg-card p-0.5 text-xs"
       >
         {LANGS.map((l) => (
           <button
@@ -44,7 +44,7 @@ export function HeaderControls() {
             aria-checked={lang === l.id}
             title={l.label}
             onClick={() => setLang(l.id)}
-            className={`rounded-md px-2 py-1 font-semibold transition-colors ${
+            className={`rounded-md px-1.5 py-1 font-semibold transition-colors ${
               lang === l.id ? "bg-accent text-white" : "text-muted hover:text-foreground"
             }`}
           >

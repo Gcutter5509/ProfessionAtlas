@@ -6,7 +6,7 @@ import { useCity } from "./city";
 import { useI18n } from "./i18n";
 
 const selectClass =
-  "min-w-0 rounded-lg border border-line bg-card px-2.5 py-1.5 font-medium outline-none focus:border-accent disabled:opacity-50";
+  "h-8 min-w-0 truncate rounded-lg border border-line bg-card px-2 font-medium outline-none focus:border-accent disabled:opacity-50";
 
 export function CitySelect() {
   const { country, cityId, format, setCountry, setCity, setFormat } = useCity();
@@ -20,12 +20,12 @@ export function CitySelect() {
   ];
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-sm">
+    <div className="flex flex-wrap items-center gap-1.5 text-xs">
       <select
         aria-label={t.controls.countryAria}
         value={country.id}
         onChange={(e) => setCountry(e.target.value)}
-        className={selectClass}
+        className={`${selectClass} max-w-[7.25rem]`}
       >
         {COUNTRIES.map((c) => (
           <option key={c.id} value={c.id}>
@@ -39,7 +39,7 @@ export function CitySelect() {
         value={cityId}
         disabled={remote}
         onChange={(e) => setCity(e.target.value)}
-        className={`${selectClass} max-w-[9.5rem] sm:max-w-none`}
+        className={`${selectClass} max-w-[8rem]`}
       >
         <option value={all.hhId}>{t.controls.allCities}</option>
         {country.cities.map((c) => (
@@ -48,7 +48,7 @@ export function CitySelect() {
           </option>
         ))}
       </select>
-      <div role="radiogroup" aria-label={t.controls.workFormatAria} className="flex rounded-lg border border-line bg-card p-0.5">
+      <div role="radiogroup" aria-label={t.controls.workFormatAria} className="flex h-8 items-center rounded-lg border border-line bg-card p-0.5">
         {formats.map((f) => (
           <button
             key={f.id}
@@ -57,7 +57,7 @@ export function CitySelect() {
             aria-checked={format === f.id}
             title={f.title}
             onClick={() => setFormat(f.id)}
-            className={`whitespace-nowrap rounded-md px-2.5 py-1 font-medium transition-colors ${
+            className={`whitespace-nowrap rounded-md px-2 py-1 font-medium transition-colors ${
               format === f.id ? "bg-accent text-white" : "text-muted hover:text-foreground"
             }`}
           >
