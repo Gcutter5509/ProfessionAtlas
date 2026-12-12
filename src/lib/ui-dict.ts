@@ -75,11 +75,6 @@ export type UiDict = {
     rouletteSpinning: string;
     rouletteAgain: string;
     rouletteStart: string;
-    askTitle: string;
-    askSub: string;
-    askPlaceholder: string;
-    askLoading: string;
-    askSubmit: string;
   };
   market: {
     remoteTitle: string;
@@ -133,9 +128,6 @@ export type UiDict = {
     fitHigh: string;
     fitMid: string;
     fitLow: string;
-    aiGuideTitle: (name: string, where: string) => string;
-    aiWriting: string;
-    aiRefresh: string;
   };
   cityStats: {
     salaryTitle: (where: string) => string;
@@ -198,7 +190,8 @@ export type UiDict = {
     forExample: string;
     matchingProfessions: string;
     whyFitsTitle: string;
-    aiAnalyzing: string;
+    nextStepsTitle: string;
+    nextSteps: string[];
     radarHint: string;
   };
   events: {
@@ -248,11 +241,6 @@ export type UiDict = {
     s4OrPage: string;
     s4AboutLink: string;
   };
-  aiErrors: {
-    empty: string;
-    network: string;
-    status: (code: number) => string;
-  };
 };
 
 export const UI: Record<Lang, UiDict> = {
@@ -283,7 +271,7 @@ export const UI: Record<Lang, UiDict> = {
     },
     home: {
       heroTitle: "Не знаешь, куда поступать после школы? Давай разберёмся вместе.",
-      heroSubtitle: "60+ профессий с зарплатами, вакансиями и сроками обучения. Выбери профессию — ИИ расскажет подробнее.",
+      heroSubtitle: "60+ профессий с описанием, зарплатами, вакансиями и сроками обучения.",
       takeTest: "Пройти тест за 5 минут →",
       careerDays: "Дни профессий",
     },
@@ -325,11 +313,6 @@ export const UI: Record<Lang, UiDict> = {
       rouletteSpinning: "Крутим…",
       rouletteAgain: "Ещё раз",
       rouletteStart: "Случайная профессия",
-      askTitle: "Не нашёл профессию? Спроси ИИ",
-      askSub: "Напиши название — ИИ расскажет о профессии, обучении и зарплате.",
-      askPlaceholder: "Например: сомелье, урбанист, пилот дронов",
-      askLoading: "Пишу…",
-      askSubmit: "Рассказать",
     },
     market: {
       remoteTitle: "Рынок удалённой работы",
@@ -383,9 +366,6 @@ export const UI: Record<Lang, UiDict> = {
       fitHigh: "По характеру — отличное совпадение! Загляни на день открытых дверей и посмотри работу вживую.",
       fitMid: "Неплохое совпадение. Чего-то может не хватать, но многое развивается с опытом.",
       fitLow: "Похоже, эта работа не очень в твоём характере. Посмотри похожие профессии ниже или пройди тест.",
-      aiGuideTitle: (name, where) => `ИИ-гид: «${name}» ${where}`,
-      aiWriting: "Пишу…",
-      aiRefresh: "Обновить",
     },
     cityStats: {
       salaryTitle: (where) => `Зарплата ${where}`,
@@ -423,7 +403,7 @@ export const UI: Record<Lang, UiDict> = {
     test: {
       pageTitle: "Какая профессия тебе подходит?",
       pageIntro:
-        "20 пар занятий — в каждой выбери то, что тебе ближе. Представь, что ты уже всему обучен(а) и можешь делать любую работу. Долго не раздумывай: правильных ответов нет. Тест определит, к какому из пяти типов профессий у тебя больше склонность, подберёт профессии, а ИИ объяснит почему.",
+        "20 пар занятий — в каждой выбери то, что тебе ближе. Представь, что ты уже всему обучен(а) и можешь делать любую работу. Долго не раздумывай: правильных ответов нет. Тест определит, к какому из пяти типов профессий у тебя больше склонность, и подберёт подходящие направления.",
       pageNote: "Методика: дифференциально-диагностический опросник (ДДО) Е. А. Климова. Тест помогает задуматься, но не ставит диагноз.",
       pairOf: (step, total) => `Пара ${step} из ${total}`,
       back: "← Назад",
@@ -441,8 +421,13 @@ export const UI: Record<Lang, UiDict> = {
       whatMatters: "Что важно: ",
       forExample: "Например: ",
       matchingProfessions: "Подходящие профессии",
-      whyFitsTitle: "Почему именно это тебе подходит",
-      aiAnalyzing: "ИИ анализирует твои ответы…",
+      whyFitsTitle: "Твой профиль",
+      nextStepsTitle: "Что сделать дальше",
+      nextSteps: [
+        "Открой карточки профессий и посмотри зарплаты и вакансии в своём городе",
+        "Сходи на день открытых дверей в колледж или вуз (раздел «Дни профессий»)",
+        "Сравни 2–3 понравившиеся профессии в каталоге и проверь профильные предметы",
+      ],
       radarHint: "Наведи или нажми на вершину диаграммы, чтобы узнать о типе подробнее.",
     },
     events: {
@@ -502,11 +487,6 @@ export const UI: Record<Lang, UiDict> = {
       s4OrPage: "или на странице",
       s4AboutLink: "«О нас и контакты»",
     },
-    aiErrors: {
-      empty: "ИИ не вернул ответ. Попробуй ещё раз.",
-      network: "Не удалось связаться с сервером",
-      status: (c) => `Ошибка ${c}`,
-    },
   },
 
   kk: {
@@ -536,7 +516,7 @@ export const UI: Record<Lang, UiDict> = {
     },
     home: {
       heroTitle: "Мектептен кейін қайда түсуді білмейсің бе? Бірге анықтайық.",
-      heroSubtitle: "Жалақысы, бос орындары және оқу мерзімі бар 60+ мамандық. Мамандықты таңда — ЖИ толық айтып береді.",
+      heroSubtitle: "Сипаттамасы, жалақысы, бос орындары және оқу мерзімі бар 60+ мамандық.",
       takeTest: "5 минутта тест тапсыру →",
       careerDays: "Мамандық күндері",
     },
@@ -578,11 +558,6 @@ export const UI: Record<Lang, UiDict> = {
       rouletteSpinning: "Айналдыруда…",
       rouletteAgain: "Тағы да",
       rouletteStart: "Кездейсоқ мамандық",
-      askTitle: "Мамандық табылмады ма? ЖИ-дан сұра",
-      askSub: "Атауын жаз — ЖИ мамандық, оқу және жалақы туралы айтып береді.",
-      askPlaceholder: "Мысалы: сомелье, урбанист, дрон пилоты",
-      askLoading: "Жазуда…",
-      askSubmit: "Айтып бер",
     },
     market: {
       remoteTitle: "Қашықтан жұмыс нарығы",
@@ -636,9 +611,6 @@ export const UI: Record<Lang, UiDict> = {
       fitHigh: "Мінезіңе өте жақсы сәйкес келеді! Ашық есік күніне барып, жұмысты көзбен көріп қайт.",
       fitMid: "Жақсы сәйкестік. Кейбір дағдылар жетіспеуі мүмкін, бірақ көбі тәжірибемен келеді.",
       fitLow: "Бұл жұмыс мінезіңе онша сәйкес емес сияқты. Төмендегі ұқсас мамандықтарды қара немесе тест тапсыр.",
-      aiGuideTitle: (name, where) => `ЖИ-гид: «${name}» (${where})`,
-      aiWriting: "Жазуда…",
-      aiRefresh: "Жаңарту",
     },
     cityStats: {
       salaryTitle: (where) => `Жалақы (${where})`,
@@ -676,7 +648,7 @@ export const UI: Record<Lang, UiDict> = {
     test: {
       pageTitle: "Саған қандай мамандық сәйкес келеді?",
       pageIntro:
-        "20 жұп іс-әрекет — әрқайсысынан өзіңе жақынын таңда. Барлық нәрсені үйреніп алдың және кез келген жұмысты істей аласың деп елестет. Ұзақ ойланба: дұрыс не бұрыс жауап жоқ. Тест 5 мамандық типінің қайсысына бейім екеніңді анықтап, мамандықтарды іріктейді, ал ЖИ себебін түсіндіреді.",
+        "20 жұп іс-әрекет — әрқайсысынан өзіңе жақынын таңда. Барлық нәрсені үйреніп алдың және кез келген жұмысты істей аласың деп елестет. Ұзақ ойланба: дұрыс не бұрыс жауап жоқ. Тест 5 мамандық типінің қайсысына бейім екеніңді анықтап, сәйкес бағыттарды іріктейді.",
       pageNote: "Әдістеме: Е. А. Климовтың дифференциалды-диагностикалық сауалнамасы (ДДС). Тест ойлануға көмектеседі, бірақ нақты диагноз қоймайды.",
       pairOf: (step, total) => `${total} жұптың ${step}-і`,
       back: "← Артқа",
@@ -694,8 +666,13 @@ export const UI: Record<Lang, UiDict> = {
       whatMatters: "Маңыздысы: ",
       forExample: "Мысалы: ",
       matchingProfessions: "Сәйкес келетін мамандықтар",
-      whyFitsTitle: "Неге дәл осылар саған сәйкес",
-      aiAnalyzing: "ЖИ жауаптарыңды талдауда…",
+      whyFitsTitle: "Сенің профилің",
+      nextStepsTitle: "Әрі қарай не істеу керек",
+      nextSteps: [
+        "Мамандық беттерін ашып, өз қалаңдағы жалақы мен бос орындарды қара",
+        "Колледж немесе ЖОО ашық есік күніне барып көр («Мамандық күндері» бөлімі)",
+        "Каталогтан 2–3 ұнаған мамандықты салыстырып, бейіндік пәндерді тексер",
+      ],
       radarHint: "Тип туралы толығырақ білу үшін диаграмма төбесіне меңзерді апар немесе бас.",
     },
     events: {
@@ -755,11 +732,6 @@ export const UI: Record<Lang, UiDict> = {
       s4OrPage: "немесе",
       s4AboutLink: "«Біз туралы және байланыс»",
     },
-    aiErrors: {
-      empty: "ЖИ жауап қайтармады. Қайта байқап көр.",
-      network: "Сервермен байланысу мүмкін болмады",
-      status: (c) => `Қате ${c}`,
-    },
   },
 
   en: {
@@ -789,7 +761,7 @@ export const UI: Record<Lang, UiDict> = {
     },
     home: {
       heroTitle: "Not sure what to study after school? Let's figure it out together.",
-      heroSubtitle: "60+ careers with salaries, job openings, and study paths. Pick a career — AI will explain it in detail.",
+      heroSubtitle: "60+ careers with descriptions, salaries, job openings, and study paths.",
       takeTest: "Take the 5-min test →",
       careerDays: "Career Days",
     },
@@ -831,11 +803,6 @@ export const UI: Record<Lang, UiDict> = {
       rouletteSpinning: "Spinning…",
       rouletteAgain: "Spin again",
       rouletteStart: "Random career",
-      askTitle: "Can't find a career? Ask AI",
-      askSub: "Type any career — AI will explain the job, study path, and salary.",
-      askPlaceholder: "e.g., sommelier, urban planner, drone pilot",
-      askLoading: "Writing…",
-      askSubmit: "Explain",
     },
     market: {
       remoteTitle: "Remote job market",
@@ -889,9 +856,6 @@ export const UI: Record<Lang, UiDict> = {
       fitHigh: "Great personality match! Visit an open house or talk to someone in this field to see it firsthand.",
       fitMid: "Solid match. A few traits might feel new, but many skills grow naturally with experience.",
       fitLow: "This path might not match your natural style. Check similar careers below or take the career test.",
-      aiGuideTitle: (name, where) => `AI Guide: ${name} (${where})`,
-      aiWriting: "Writing…",
-      aiRefresh: "Refresh",
     },
     cityStats: {
       salaryTitle: (where) => `Salary (${where})`,
@@ -929,7 +893,7 @@ export const UI: Record<Lang, UiDict> = {
     test: {
       pageTitle: "Which career suits you best?",
       pageIntro:
-        "20 pairs of activities — pick the one you prefer in each pair. Imagine you already have the training to do any job. Don't overthink it: there are no right or wrong answers. The test measures your inclination across 5 career types, suggests careers, and AI explains why.",
+        "20 pairs of activities — pick the one you prefer in each pair. Imagine you already have the training to do any job. Don't overthink it: there are no right or wrong answers. The test measures your inclination across 5 career types and matches careers to your profile.",
       pageNote: "Method: E. A. Klimov's Differential Diagnostic Questionnaire (DDQ). A helpful guide for reflection, not a rigid verdict.",
       pairOf: (step, total) => `Pair ${step} of ${total}`,
       back: "← Back",
@@ -947,8 +911,13 @@ export const UI: Record<Lang, UiDict> = {
       whatMatters: "What matters: ",
       forExample: "Examples: ",
       matchingProfessions: "Matching careers",
-      whyFitsTitle: "Why these careers fit you",
-      aiAnalyzing: "AI is analyzing your answers…",
+      whyFitsTitle: "Your profile",
+      nextStepsTitle: "What to do next",
+      nextSteps: [
+        "Open the career pages to check salaries and live job openings in your city",
+        "Visit a college or university open house (see Career Days)",
+        "Compare 2–3 favorite careers side by side in the catalog and check required subjects",
+      ],
       radarHint: "Hover or tap a vertex on the chart to learn more about that type.",
     },
     events: {
@@ -1007,11 +976,6 @@ export const UI: Record<Lang, UiDict> = {
       s4Before: "If you have any questions about this site or privacy policy, you can contact the author on Telegram:",
       s4OrPage: "or visit the",
       s4AboutLink: "About & Contacts page",
-    },
-    aiErrors: {
-      empty: "AI returned an empty response. Please try again.",
-      network: "Failed to reach the server",
-      status: (c) => `Error ${c}`,
     },
   },
 };

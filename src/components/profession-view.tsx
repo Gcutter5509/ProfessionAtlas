@@ -5,7 +5,6 @@ import type { Profession } from "@/data/professions";
 import { sphereLabel, traitLabel } from "@/lib/i18n-data";
 import { localizeProfession } from "@/lib/professions-i18n";
 import { AdBanner } from "./ad-slot";
-import { AiDescription } from "./ai-description";
 import { accentVars, SPHERE_THEME, SphereArt } from "./art";
 import { CityStats } from "./city-stats";
 import { useI18n } from "./i18n";
@@ -58,13 +57,12 @@ export function ProfessionView({ p: raw, similar: rawSimilar }: { p: Profession;
 
       <CareerPath p={p} />
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr]">
+      <div className="grid gap-6 lg:grid-cols-2">
         <div className="min-w-0 space-y-6">
           <ProfessionTabs p={p} />
           <FitCheck p={p} />
-          <CityStats p={p} />
         </div>
-        <AiDescription slug={p.slug} name={p.name} />
+        <CityStats p={p} />
       </div>
 
       <AdBanner id="profession-middle" />

@@ -4,10 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { gradient, KLIMOV_THEME, KlimovArt, SphereArt, textColor } from "@/components/art";
-import { useCity } from "@/components/city";
 import { useI18n } from "@/components/i18n";
-import { Markdown } from "@/components/markdown";
-import { useAiStream } from "@/components/use-ai-stream";
 import {
   KLIMOV_KEYS,
   KLIMOV_MAX,
@@ -15,6 +12,7 @@ import {
   klimovScores,
   type KlimovType,
   matchByKlimov,
+  PROFESSION_KLIMOV,
 } from "@/data/klimov";
 import { KLIMOV_QUESTIONS_I18N, KLIMOV_TYPES_I18N, klimovVerdictI18n, sphereLabel } from "@/lib/i18n-data";
 import { localizeProfession } from "@/lib/professions-i18n";
@@ -36,11 +34,9 @@ export function TestHeader() {
 }
 
 export function CareerTest() {
-  const { place } = useCity();
   const { lang, t } = useI18n();
   const [answers, setAnswers] = useState<number[]>([]);
   const [step, setStep] = useState(0);
-  const ai = useAiStream();
   const [hover, setHover] = useState<{ step: number; side: number } | null>(null);
   const hoverSide = hover?.step === step ? hover.side : null;
   const setHoverSide = (side: number | null) => setHover(side === null ? null : { step, side });
@@ -55,26 +51,6 @@ export function CareerTest() {
       verdict: klimovVerdictI18n(scores, lang),
     };
   }, [done, answers, lang]);
-
-  // При завершении теста или смене языка/города на экране результата запрашиваем объяснение ИИ
-  const aiRunRef = useRef(ai.run);
-  useEffect(() => {
-    aiRunRef.current = ai.run;
-  });
-  const resultScores = result?.scores;
-  const resultSlugsKey = result ? result.top.map((m) => m.p.slug).join(",") : "";
-  useEffect(() => {
-    if (!done || !resultScores || !resultSlugsKey) return;
-    aiRunRef.current({
-      kind: "test",
-      scores: resultScores,
-      slugs: resultSlugsKey.split(","),
-      country: place.country.id,
-      city: place.city.hhId,
-      format: place.format,
-      lang,
-    });
-  }, [done, resultScores, resultSlugsKey, place.country.id, place.city.hhId, place.format, lang]);
 
   function answer(v: number) {
     const next = [...answers];
@@ -194,6 +170,7 @@ export function CareerTest() {
 
   const sorted = KLIMOV_KEYS.map((k) => [k, result.scores[k]] as const).sort((a, b) => b[1] - a[1]);
   const lead = klimovTypes[sorted[0][0]];
+  const second = klimovTypes[sorted[1][0]];
 
   return (
     <div className="space-y-6">
@@ -241,33 +218,55 @@ export function CareerTest() {
               </p>
             </div>
           </div>
-
-          <h2 className="mt-6 font-semibold">{t.test.matchingProfessions}</h2>
-          <ul className="mt-3 space-y-2">
-            {result.top.map(({ p, match }) => (
-              <li key={p.slug}>
-                <Link
-                  href={`/professions/${p.slug}`}
-                  className="flex items-center gap-3 overflow-hidden rounded-xl border border-line pr-4 transition hover:border-accent hover:shadow"
-                >
-                  <SphereArt sphere={p.sphere} seed={p.slug} className="h-14 w-20 shrink-0" />
-                  <span className="min-w-0 flex-1 py-2">
-                    <span className="font-medium">{p.name}</span>
-                    <span className="block text-xs text-muted">{sphereLabel(p.sphere, lang)}</span>
-                  </span>
-                  <span className="shrink-0 text-sm font-semibold text-accent">{match}%</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
         </section>
 
-        <section className="min-w-0 rounded-2xl border border-accent/40 bg-card p-4 sm:p-5">
-          <h2 className="font-semibold">{t.test.whyFitsTitle}</h2>
-          <div className="mt-4">
-            {ai.error && <p className="text-sm text-red-500">{ai.error}</p>}
-            {!ai.text && ai.loading && <p className="text-sm text-muted">{t.test.aiAnalyzing}</p>}
-            {ai.text && <Markdown text={ai.text} />}
+        <section className="min-w-0 space-y-5 rounded-2xl border border-line bg-card p-4 sm:p-5">
+          <div>
+            <h2 className="font-semibold">{t.test.whyFitsTitle}</h2>
+            <ul className="mt-3 space-y-2 text-sm text-muted">
+              <li>
+                <b className="text-foreground">{lead.name}:</b> {lead.about}
+              </li>
+              <li>
+                <b className="text-foreground">{second.name}:</b> {second.about}
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h2 className="font-semibold">{t.test.matchingProfessions}</h2>
+            <ul className="mt-3 space-y-2">
+              {result.top.map(({ p, match }) => {
+                const types = (PROFESSION_KLIMOV[p.slug] ?? []).map((k) => klimovTypes[k].short).join(" · ");
+                return (
+                  <li key={p.slug}>
+                    <Link
+                      href={`/professions/${p.slug}`}
+                      className="flex items-center gap-3 overflow-hidden rounded-xl border border-line pr-4 transition hover:border-accent hover:shadow"
+                    >
+                      <SphereArt sphere={p.sphere} seed={p.slug} className="h-14 w-20 shrink-0" />
+                      <span className="min-w-0 flex-1 py-2">
+                        <span className="font-medium">{p.name}</span>
+                        <span className="block truncate text-xs text-muted">
+                          {sphereLabel(p.sphere, lang)}
+                          {types ? ` · ${types}` : ""}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-sm font-semibold text-accent">{match}%</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          <div className="rounded-xl bg-accent-soft p-4 text-sm">
+            <h3 className="font-semibold">{t.test.nextStepsTitle}</h3>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-muted">
+              {t.test.nextSteps.map((stepText) => (
+                <li key={stepText}>{stepText}</li>
+              ))}
+            </ul>
           </div>
         </section>
       </div>

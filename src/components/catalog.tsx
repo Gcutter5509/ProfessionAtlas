@@ -14,9 +14,7 @@ import { gradient, SPHERE_THEME, SphereArt, textColor } from "./art";
 import { useCity } from "./city";
 import { CityMarket, liveSalary, useCityOverview } from "./city-market";
 import { useI18n } from "./i18n";
-import { Markdown } from "./markdown";
 import { Mascot } from "./mascot";
-import { useAiStream } from "./use-ai-stream";
 
 type Sort = "name" | "salary" | "study" | "demand";
 
@@ -151,8 +149,6 @@ export function Catalog() {
       {showCompare && compare.length >= 2 && (
         <CompareDialog slugs={compare} onClose={() => setShowCompare(false)} />
       )}
-
-      <AskAnyProfession initial={list.length === 0 ? q : ""} />
     </div>
   );
 }
@@ -574,49 +570,5 @@ function CompareDialog({ slugs, onClose }: { slugs: string[]; onClose: () => voi
         </div>
       </div>
     </div>
-  );
-}
-
-function AskAnyProfession({ initial }: { initial: string }) {
-  const { place } = useCity();
-  const { lang, t } = useI18n();
-  const [name, setName] = useState("");
-  const ai = useAiStream();
-  const value = name || initial;
-
-  return (
-    <section className="rounded-2xl border border-dashed border-accent bg-card p-5">
-      <h2 className="font-semibold">{t.catalog.askTitle}</h2>
-      <p className="mt-1 text-sm text-muted">{t.catalog.askSub}</p>
-      <form
-        className="mt-3 flex flex-col gap-2 sm:flex-row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (value.trim()) {
-            ai.run({ kind: "free", name: value, country: place.country.id, city: place.city.hhId, format: place.format, lang });
-          }
-        }}
-      >
-        <input
-          value={value}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={80}
-          placeholder={t.catalog.askPlaceholder}
-          className="flex-1 rounded-xl border border-line bg-background px-4 py-2 outline-none focus:border-accent"
-        />
-        <button
-          disabled={ai.loading}
-          className="rounded-xl bg-accent px-4 py-2.5 font-medium text-white disabled:opacity-60 sm:py-2"
-        >
-          {ai.loading ? t.catalog.askLoading : t.catalog.askSubmit}
-        </button>
-      </form>
-      {ai.error && <p className="mt-3 text-sm text-red-500">{ai.error}</p>}
-      {ai.text && (
-        <div className="mt-4">
-          <Markdown text={ai.text} />
-        </div>
-      )}
-    </section>
   );
 }
