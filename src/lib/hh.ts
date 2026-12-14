@@ -225,7 +225,7 @@ export async function getVacancyStats(
         searchUrl,
       };
     }
-    cacheLife("hours");
+    cacheLife("market");
     const data = (await res.json()) as { found: number; items: HHVacancy[] };
     // курсы hh кэшируются на сутки; если справочник не ответил — запасные курсы
     const rates = (await getRates()) ?? FALLBACK_RATES;

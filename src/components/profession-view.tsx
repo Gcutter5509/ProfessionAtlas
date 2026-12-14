@@ -9,6 +9,7 @@ import { accentVars, SPHERE_THEME, SphereArt } from "./art";
 import { CityStats } from "./city-stats";
 import { useI18n } from "./i18n";
 import { CareerPath, FitCheck, ProfessionTabs } from "./profession-interactive";
+import { UniversityFinder } from "./university-finder";
 
 export function ProfessionView({ p: raw, similar: rawSimilar }: { p: Profession; similar: Profession[] }) {
   const { lang, t } = useI18n();
@@ -61,6 +62,7 @@ export function ProfessionView({ p: raw, similar: rawSimilar }: { p: Profession;
         <div className="min-w-0 space-y-6">
           <ProfessionTabs p={p} />
           <FitCheck p={p} />
+          <UniversityFinder p={p} />
         </div>
         <CityStats p={p} />
       </div>

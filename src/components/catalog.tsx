@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { estimate } from "@/data/cities";
 import { type Profession, PROFESSIONS, SPHERES } from "@/data/professions";
+import { PROFESSIONS_EN } from "@/data/professions-en";
+import { PROFESSIONS_KK } from "@/data/professions-kk";
+import type { ProfessionMarket } from "@/lib/city-overview";
 import { formatStudyI18n, placeNameI18n, placeWhereI18n, sphereLabel, traitLabel } from "@/lib/i18n-data";
 import { formatMoney } from "@/lib/money";
 import { localizeProfession } from "@/lib/professions-i18n";
@@ -17,18 +20,108 @@ import { useI18n } from "./i18n";
 import { Mascot } from "./mascot";
 
 type Sort = "name" | "salary" | "study" | "demand";
+type EntGroup = "math-cs" | "math-phys" | "math-geo" | "bio-chem" | "bio-geo" | "hist-law" | "creative" | "no-ent";
+
+const ENT_GROUP_KEYS: EntGroup[] = [
+  "math-cs",
+  "math-phys",
+  "math-geo",
+  "bio-chem",
+  "bio-geo",
+  "hist-law",
+  "creative",
+  "no-ent",
+];
+
+const FAV_KEY = "atlas-favorites";
+const RAW_BY_SLUG = new Map(PROFESSIONS.map((p) => [p.slug, p]));
+
+/** Определяет, подходит ли профессия под выбранную комбинацию предметов ЕНТ (по базовому русскому полю ent) */
+function matchesEntGroup(slug: string, group: EntGroup): boolean {
+  const ent = (RAW_BY_SLUG.get(slug)?.ent ?? "").toLowerCase();
+  switch (group) {
+    case "math-cs":
+      return ent.includes("информатик");
+    case "math-phys":
+      return ent.includes("математик") && ent.includes("физик");
+    case "math-geo":
+      return ent.includes("математик") && ent.includes("географ");
+    case "bio-chem":
+      return ent.includes("биолог") && ent.includes("хими");
+    case "bio-geo":
+      return ent.includes("биолог") && ent.includes("географ");
+    case "hist-law":
+      return ent.includes("истор") || ent.includes("прав") || ent.includes("иностранн");
+    case "creative":
+      return ent.includes("творческ");
+    case "no-ent":
+      return ent.includes("не требует") || ent === "—" || ent.includes("колледж");
+  }
+}
+
+/** Текст для мультиязычного поиска по всем трём языкам сразу */
+function multiLangSearchText(p: Profession): string {
+  const raw = RAW_BY_SLUG.get(p.slug);
+  const kk = PROFESSIONS_KK[p.slug];
+  const en = PROFESSIONS_EN[p.slug];
+  return plainText(
+    [
+      p.name,
+      p.short,
+      raw?.name,
+      raw?.short,
+      kk?.name,
+      kk?.short,
+      en?.name,
+      en?.short,
+      sphereLabel(p.sphere, "ru"),
+      sphereLabel(p.sphere, "kk"),
+      sphereLabel(p.sphere, "en"),
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase(),
+  );
+}
 
 export function Catalog() {
   const { place } = useCity();
   const { lang, intl, t } = useI18n();
   const [q, setQ] = useState("");
   const [sphere, setSphere] = useState<string | null>(null);
+  const [entGroup, setEntGroup] = useState<EntGroup | "">("");
+  const [favOnly, setFavOnly] = useState(false);
+  const [favorites, setFavorites] = useState<string[]>([]);
   const [sort, setSort] = useState<Sort>("name");
   const [compare, setCompare] = useState<string[]>([]);
   const [showCompare, setShowCompare] = useState(false);
   const overview = useCityOverview(place);
   const market = overview.data?.ok ? overview.data : null;
   const bySlug = useMemo(() => new Map(market?.professions.map((m) => [m.slug, m])), [market]);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(FAV_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          /* eslint-disable react-hooks/set-state-in-effect -- восстановление избранного после гидрации */
+          setFavorites(parsed.filter((x): x is string => typeof x === "string"));
+          /* eslint-enable react-hooks/set-state-in-effect */
+        }
+      }
+    } catch {}
+  }, []);
+
+  function toggleFavorite(slug: string) {
+    setFavorites((prev) => {
+      const next = prev.includes(slug) ? prev.filter((x) => x !== slug) : [...prev, slug];
+      try {
+        localStorage.setItem(FAV_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }
 
   /** Зарплата для карточки в валюте страны: медиана по вакансиям hh, если данных достаточно, иначе оценка по базе */
   const salaryOf = (p: Profession) => {
@@ -47,12 +140,23 @@ export function Catalog() {
     [localizedProfessions, bySlug],
   );
 
+  const sphereCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const p of available) {
+      if (entGroup && !matchesEntGroup(p.slug, entGroup)) continue;
+      map.set(p.sphere, (map.get(p.sphere) ?? 0) + 1);
+    }
+    return map;
+  }, [available, entGroup]);
+
   const list = useMemo(() => {
     const needle = plainText(q.trim().toLowerCase());
     const filtered = available.filter(
       (p) =>
         (!sphere || p.sphere === sphere) &&
-        (!needle || plainText(`${p.name} ${p.short} ${sphereLabel(p.sphere, lang)}`.toLowerCase()).includes(needle)),
+        (!entGroup || matchesEntGroup(p.slug, entGroup)) &&
+        (!favOnly || favorites.includes(p.slug)) &&
+        (!needle || multiLangSearchText(p).includes(needle)),
     );
     return filtered.sort((a, b) =>
       sort === "salary"
@@ -64,16 +168,29 @@ export function Catalog() {
             : a.name.localeCompare(b.name, intl),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- salaryOf зависит только от bySlug и place
-  }, [available, q, sphere, sort, bySlug, place.key, place.kztRate, lang, intl]);
+  }, [available, q, sphere, entGroup, favOnly, favorites, sort, bySlug, place.key, place.kztRate, lang, intl]);
 
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row">
         <SearchBox value={q} onChange={setQ} items={available} bySlug={bySlug} />
         <select
+          aria-label={t.catalog.entFilterAll}
+          value={entGroup}
+          onChange={(e) => setEntGroup(e.target.value as EntGroup | "")}
+          className="rounded-xl border border-line bg-card px-3 py-2.5 text-sm"
+        >
+          <option value="">{t.catalog.entFilterAll}</option>
+          {ENT_GROUP_KEYS.map((g) => (
+            <option key={g} value={g}>
+              {t.catalog.entGroups[g]}
+            </option>
+          ))}
+        </select>
+        <select
           value={sort}
           onChange={(e) => setSort(e.target.value as Sort)}
-          className="rounded-xl border border-line bg-card px-3 py-2.5"
+          className="rounded-xl border border-line bg-card px-3 py-2.5 text-sm"
         >
           <option value="name">{t.catalog.sortName}</option>
           <option value="demand">{t.catalog.sortDemand}</option>
@@ -83,14 +200,44 @@ export function Catalog() {
       </div>
 
       <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
-        <Chip active={!sphere} onClick={() => setSphere(null)}>
+        <Chip
+          active={!sphere && !favOnly}
+          onClick={() => {
+            setSphere(null);
+            setFavOnly(false);
+          }}
+        >
           {t.catalog.allSpheres}
         </Chip>
-        {SPHERES.map((s) => (
-          <Chip key={s} active={sphere === s} onClick={() => setSphere(s)} color={gradient(SPHERE_THEME[s])}>
-            {sphereLabel(s, lang)}
+        {favorites.length > 0 && (
+          <Chip
+            active={favOnly}
+            onClick={() => {
+              setFavOnly((v) => !v);
+              setSphere(null);
+            }}
+          >
+            ★ {t.catalog.favoritesOnly} · {favorites.length}
           </Chip>
-        ))}
+        )}
+        {SPHERES.map((s) => {
+          const count = sphereCounts.get(s) ?? 0;
+          return (
+            <Chip
+              key={s}
+              active={sphere === s}
+              dimmed={count === 0 && sphere !== s}
+              onClick={() => {
+                setSphere(sphere === s ? null : s);
+                setFavOnly(false);
+              }}
+              color={gradient(SPHERE_THEME[s])}
+            >
+              <span>{sphereLabel(s, lang)}</span>
+              <span className={`text-xs ${sphere === s ? "text-white/85" : "text-muted"}`}>{count}</span>
+            </Chip>
+          );
+        })}
       </div>
 
       <CityMarket place={place} overview={overview} />
@@ -113,7 +260,9 @@ export function Catalog() {
             site={place.country.site}
             vacancies={overview.loading ? undefined : (bySlug.get(p.slug)?.found ?? null)}
             selected={compare.includes(p.slug)}
+            favorite={favorites.includes(p.slug)}
             onCompare={() => toggleCompare(p.slug)}
+            onFavorite={() => toggleFavorite(p.slug)}
           />
         ))}
       </div>
@@ -147,7 +296,7 @@ export function Catalog() {
       )}
 
       {showCompare && compare.length >= 2 && (
-        <CompareDialog slugs={compare} onClose={() => setShowCompare(false)} />
+        <CompareDialog slugs={compare} bySlug={bySlug} onClose={() => setShowCompare(false)} />
       )}
     </div>
   );
@@ -162,7 +311,7 @@ function SearchBox({
   value: string;
   onChange: (next: string) => void;
   items: Profession[];
-  bySlug: Map<string, { found: number }>;
+  bySlug: Map<string, ProfessionMarket>;
 }) {
   const router = useRouter();
   const { lang, intl, t } = useI18n();
@@ -187,15 +336,16 @@ function SearchBox({
     }
     const scored: { p: Profession; rank: number }[] = [];
     for (const p of items) {
-      const name = plainText(p.name.toLowerCase());
-      const rest = plainText(`${p.short} ${sphereLabel(p.sphere, lang)}`.toLowerCase());
-      if (name.startsWith(needle)) scored.push({ p, rank: 0 });
-      else if (name.includes(needle)) scored.push({ p, rank: 1 });
-      else if (rest.includes(needle)) scored.push({ p, rank: 2 });
+      const names = [p.name, RAW_BY_SLUG.get(p.slug)?.name, PROFESSIONS_KK[p.slug]?.name, PROFESSIONS_EN[p.slug]?.name]
+        .filter((x): x is string => Boolean(x))
+        .map((x) => plainText(x.toLowerCase()));
+      if (names.some((n) => n.startsWith(needle))) scored.push({ p, rank: 0 });
+      else if (names.some((n) => n.includes(needle))) scored.push({ p, rank: 1 });
+      else if (multiLangSearchText(p).includes(needle)) scored.push({ p, rank: 2 });
     }
     scored.sort((a, b) => a.rank - b.rank || a.p.name.localeCompare(b.p.name, intl));
     return scored.slice(0, 8).map((x) => x.p);
-  }, [value, items, bySlug, lang, intl]);
+  }, [value, items, bySlug, intl]);
 
   const showList = open && suggestions.length > 0;
   const activeIdx = active >= suggestions.length ? -1 : active;
@@ -305,11 +455,13 @@ function SearchBox({
 
 function Chip({
   active,
+  dimmed,
   onClick,
   color,
   children,
 }: {
   active: boolean;
+  dimmed?: boolean;
   onClick: () => void;
   color?: string;
   children: React.ReactNode;
@@ -320,7 +472,7 @@ function Chip({
       style={active && color ? { background: color, borderColor: "transparent" } : undefined}
       className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-sm transition sm:py-1 ${
         active ? "border-accent bg-accent text-white" : "border-line bg-card hover:border-accent"
-      }`}
+      } ${dimmed ? "opacity-55" : ""}`}
     >
       {color && !active && <span className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />}
       {children}
@@ -335,7 +487,9 @@ function ProfessionCard({
   currency,
   site,
   selected,
+  favorite,
   onCompare,
+  onFavorite,
 }: {
   p: Profession;
   salary: { value: number; live: boolean };
@@ -343,7 +497,9 @@ function ProfessionCard({
   site: string;
   vacancies?: number | null;
   selected: boolean;
+  favorite: boolean;
   onCompare: () => void;
+  onFavorite: () => void;
 }) {
   const { lang, intl, t } = useI18n();
   const theme = SPHERE_THEME[p.sphere];
@@ -395,15 +551,30 @@ function ProfessionCard({
           </div>
         </div>
       </Link>
-      <button
-        onClick={onCompare}
-        aria-pressed={selected}
-        className={`absolute right-2 top-2 rounded-full px-3 py-1 text-xs font-medium shadow transition ${
-          selected ? "bg-accent text-white" : "bg-white/90 text-slate-800 hover:bg-white"
-        }`}
-      >
-        {selected ? t.catalog.compareAdded : t.catalog.compareAdd}
-      </button>
+      <div className="absolute right-2 top-2 flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={onFavorite}
+          aria-pressed={favorite}
+          aria-label={favorite ? t.catalog.favoriteRemove : t.catalog.favoriteAdd}
+          title={favorite ? t.catalog.favoriteRemove : t.catalog.favoriteAdd}
+          className={`flex h-7 w-7 items-center justify-center rounded-full text-sm shadow transition ${
+            favorite ? "bg-amber-400 text-slate-900" : "bg-white/90 text-slate-600 hover:bg-white hover:text-amber-500"
+          }`}
+        >
+          {favorite ? "★" : "☆"}
+        </button>
+        <button
+          type="button"
+          onClick={onCompare}
+          aria-pressed={selected}
+          className={`rounded-full px-3 py-1 text-xs font-medium shadow transition ${
+            selected ? "bg-accent text-white" : "bg-white/90 text-slate-800 hover:bg-white"
+          }`}
+        >
+          {selected ? t.catalog.compareAdded : t.catalog.compareAdd}
+        </button>
+      </div>
     </div>
   );
 }
@@ -477,9 +648,17 @@ function Roulette({ items }: { items: Profession[] }) {
   );
 }
 
-function CompareDialog({ slugs, onClose }: { slugs: string[]; onClose: () => void }) {
+function CompareDialog({
+  slugs,
+  bySlug,
+  onClose,
+}: {
+  slugs: string[];
+  bySlug: Map<string, ProfessionMarket>;
+  onClose: () => void;
+}) {
   const { place } = useCity();
-  const { lang, t } = useI18n();
+  const { lang, intl, t } = useI18n();
   const items = slugs.map((s) => localizeProfession(PROFESSIONS.find((p) => p.slug === s)!, lang));
   const maxSalary = Math.max(...items.map((p) => p.salary[2]));
 
@@ -496,6 +675,28 @@ function CompareDialog({ slugs, onClose }: { slugs: string[]; onClose: () => voi
   const levelLabels = [t.catalog.compareBeginner, t.catalog.compareExperienced, t.catalog.compareExpert];
 
   const rows: { label: string; render: (p: Profession) => React.ReactNode }[] = [
+    {
+      label: `${t.catalog.compareLiveMarket}, ${placeNameI18n(place, lang)}`,
+      render: (p) => {
+        const m = bySlug.get(p.slug);
+        if (!m) return <span className="text-muted">{t.catalog.compareNoLive}</span>;
+        const med = liveSalary(m);
+        return (
+          <div className="space-y-1 text-xs">
+            <div>
+              <span className="text-muted">{t.catalog.compareLiveVacancies} </span>
+              <b className="text-foreground">{m.found.toLocaleString(intl)}</b>
+            </div>
+            {med !== null && (
+              <div>
+                <span className="text-muted">{t.catalog.compareLiveMedian} </span>
+                <b className="text-accent">{formatMoney(med, place.currency, { lang })}</b>
+              </div>
+            )}
+          </div>
+        );
+      },
+    },
     {
       label: `${t.catalog.compareSalary}, ${placeNameI18n(place, lang)}`,
       render: (p) => (
@@ -548,7 +749,7 @@ function CompareDialog({ slugs, onClose }: { slugs: string[]; onClose: () => voi
           </button>
         </div>
         <div className="overflow-x-auto p-4 sm:p-6">
-          <div className="grid min-w-[36rem] gap-x-4" style={{ gridTemplateColumns: `8rem repeat(${items.length}, minmax(0, 1fr))` }}>
+          <div className="grid min-w-[36rem] gap-x-4" style={{ gridTemplateColumns: `8.5rem repeat(${items.length}, minmax(0, 1fr))` }}>
             <div />
             {items.map((p) => (
               <Link key={p.slug} href={`/professions/${p.slug}`} className="group overflow-hidden rounded-xl border border-line">

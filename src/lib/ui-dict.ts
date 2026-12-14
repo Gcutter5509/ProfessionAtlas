@@ -75,6 +75,15 @@ export type UiDict = {
     rouletteSpinning: string;
     rouletteAgain: string;
     rouletteStart: string;
+    entFilterAll: string;
+    entGroups: Record<string, string>;
+    favoritesOnly: string;
+    favoriteAdd: string;
+    favoriteRemove: string;
+    compareLiveMarket: string;
+    compareLiveVacancies: string;
+    compareLiveMedian: string;
+    compareNoLive: string;
   };
   market: {
     remoteTitle: string;
@@ -193,6 +202,18 @@ export type UiDict = {
     nextStepsTitle: string;
     nextSteps: string[];
     radarHint: string;
+    downloadCard: string;
+    downloadingCard: string;
+    cardTopMatches: string;
+  };
+  universities: {
+    title: (where: string) => string;
+    searchMore: (place: string) => string;
+    countryFallback: (country: string) => string;
+    filterPlaceholder: string;
+    siteLink: string;
+    programLink: string;
+    empty: string;
   };
   events: {
     title: string;
@@ -313,6 +334,24 @@ export const UI: Record<Lang, UiDict> = {
       rouletteSpinning: "Крутим…",
       rouletteAgain: "Ещё раз",
       rouletteStart: "Случайная профессия",
+      entFilterAll: "Любые предметы ЕНТ",
+      entGroups: {
+        "math-cs": "Математика + Информатика",
+        "math-phys": "Математика + Физика",
+        "math-geo": "Математика + География",
+        "bio-chem": "Биология + Химия",
+        "bio-geo": "Биология + География",
+        "hist-law": "История / Право / Иностр. язык",
+        creative: "Творческий экзамен",
+        "no-ent": "Без ЕНТ / колледж",
+      },
+      favoritesOnly: "Избранное",
+      favoriteAdd: "В избранное",
+      favoriteRemove: "Убрать из избранного",
+      compareLiveMarket: "Рынок сейчас",
+      compareLiveVacancies: "Вакансий:",
+      compareLiveMedian: "Медиана:",
+      compareNoLive: "Нет данных hh",
     },
     market: {
       remoteTitle: "Рынок удалённой работы",
@@ -429,6 +468,18 @@ export const UI: Record<Lang, UiDict> = {
         "Сравни 2–3 понравившиеся профессии в каталоге и проверь профильные предметы",
       ],
       radarHint: "Наведи или нажми на вершину диаграммы, чтобы узнать о типе подробнее.",
+      downloadCard: "Скачать карточку PNG",
+      downloadingCard: "Готовим…",
+      cardTopMatches: "Топ подходящих профессий",
+    },
+    universities: {
+      title: (where) => `Где учиться (${where})`,
+      searchMore: (place) => `Все вузы и колледжи (${place}) ↗`,
+      countryFallback: (country) => `В этом городе профильных вузов в нашей базе нет — показываем ведущие вузы страны (${country}):`,
+      filterPlaceholder: "Поиск вуза по названию…",
+      siteLink: "Сайт вуза",
+      programLink: "Эта специальность",
+      empty: "По этому запросу вузов не найдено.",
     },
     events: {
       title: "Дни профессий: посмотри работу вживую",
@@ -558,6 +609,24 @@ export const UI: Record<Lang, UiDict> = {
       rouletteSpinning: "Айналдыруда…",
       rouletteAgain: "Тағы да",
       rouletteStart: "Кездейсоқ мамандық",
+      entFilterAll: "Кез келген ҰБТ пәндері",
+      entGroups: {
+        "math-cs": "Математика + Информатика",
+        "math-phys": "Математика + Физика",
+        "math-geo": "Математика + География",
+        "bio-chem": "Биология + Химия",
+        "bio-geo": "Биология + География",
+        "hist-law": "Тарих / Құқық / Шет тілі",
+        creative: "Шығармашылық емтихан",
+        "no-ent": "ҰБТ-сыз / колледж",
+      },
+      favoritesOnly: "Таңдаулылар",
+      favoriteAdd: "Таңдаулыға қосу",
+      favoriteRemove: "Таңдаулыдан алу",
+      compareLiveMarket: "Қазіргі нарық",
+      compareLiveVacancies: "Бос орын:",
+      compareLiveMedian: "Медиана:",
+      compareNoLive: "hh дерегі жоқ",
     },
     market: {
       remoteTitle: "Қашықтан жұмыс нарығы",
@@ -674,6 +743,18 @@ export const UI: Record<Lang, UiDict> = {
         "Каталогтан 2–3 ұнаған мамандықты салыстырып, бейіндік пәндерді тексер",
       ],
       radarHint: "Тип туралы толығырақ білу үшін диаграмма төбесіне меңзерді апар немесе бас.",
+      downloadCard: "PNG карточкасын жүктеу",
+      downloadingCard: "Дайындалуда…",
+      cardTopMatches: "Ең сәйкес мамандықтар",
+    },
+    universities: {
+      title: (where) => `Қайда оқуға болады (${where})`,
+      searchMore: (place) => `Барлық ЖОО мен колледждер (${place}) ↗`,
+      countryFallback: (country) => `Бұл қалада бейіндік ЖОО базада жоқ — елдегі жетекші ЖОО көрсетілген (${country}):`,
+      filterPlaceholder: "ЖОО атауы бойынша іздеу…",
+      siteLink: "ЖОО сайты",
+      programLink: "Осы мамандық",
+      empty: "Бұл сұрау бойынша ЖОО табылмады.",
     },
     events: {
       title: "Мамандық күндері: жұмысты көзбен көр",
@@ -803,6 +884,24 @@ export const UI: Record<Lang, UiDict> = {
       rouletteSpinning: "Spinning…",
       rouletteAgain: "Spin again",
       rouletteStart: "Random career",
+      entFilterAll: "Any exam subjects",
+      entGroups: {
+        "math-cs": "Math + Computer Science",
+        "math-phys": "Math + Physics",
+        "math-geo": "Math + Geography",
+        "bio-chem": "Biology + Chemistry",
+        "bio-geo": "Biology + Geography",
+        "hist-law": "History / Law / Foreign Lang",
+        creative: "Creative exam",
+        "no-ent": "No exam / College",
+      },
+      favoritesOnly: "Saved",
+      favoriteAdd: "Save career",
+      favoriteRemove: "Remove saved",
+      compareLiveMarket: "Live market",
+      compareLiveVacancies: "Openings:",
+      compareLiveMedian: "Median:",
+      compareNoLive: "No live data",
     },
     market: {
       remoteTitle: "Remote job market",
@@ -919,6 +1018,18 @@ export const UI: Record<Lang, UiDict> = {
         "Compare 2–3 favorite careers side by side in the catalog and check required subjects",
       ],
       radarHint: "Hover or tap a vertex on the chart to learn more about that type.",
+      downloadCard: "Download PNG card",
+      downloadingCard: "Preparing…",
+      cardTopMatches: "Top matching careers",
+    },
+    universities: {
+      title: (where) => `Where to study (${where})`,
+      searchMore: (place) => `All universities & colleges (${place}) ↗`,
+      countryFallback: (country) => `No matching local university in our list for this city — showing top universities in ${country}:`,
+      filterPlaceholder: "Filter universities by name…",
+      siteLink: "University site",
+      programLink: "This program",
+      empty: "No universities match your filter.",
     },
     events: {
       title: "Career Days: see the work in person",

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { gradient, KLIMOV_THEME, KlimovArt, SphereArt, textColor } from "@/components/art";
+import { gradient, KLIMOV_THEME, SphereArt, textColor } from "@/components/art";
 import { useI18n } from "@/components/i18n";
 import {
   KLIMOV_KEYS,
@@ -14,13 +14,17 @@ import {
   matchByKlimov,
   PROFESSION_KLIMOV,
 } from "@/data/klimov";
+import type { Profession } from "@/data/professions";
 import { KLIMOV_QUESTIONS_I18N, KLIMOV_TYPES_I18N, klimovVerdictI18n, sphereLabel } from "@/lib/i18n-data";
+import type { Lang } from "@/lib/lang";
 import { localizeProfession } from "@/lib/professions-i18n";
 
 const TOTAL = KLIMOV_QUESTIONS.length;
 
-/** Картинка к паре: слева занятие «А», справа — «Б» (сгенерированы под каждый вопрос) */
+/** Картинка к паре: слева занятие «А», справа — «Б» */
 const questionImage = (step: number) => `/test/q${String(step + 1).padStart(2, "0")}.svg`;
+/** Иллюстрация с маскотом для ведущего типа личности */
+const klimovImage = (type: KlimovType) => `/klimov/${type}.jpg`;
 
 export function TestHeader() {
   const { t } = useI18n();
@@ -33,10 +37,213 @@ export function TestHeader() {
   );
 }
 
+/** Рисует карточку результата теста 1080×1350 на Canvas и запускает скачивание PNG */
+async function exportResultPng(opts: {
+  leadType: KlimovType;
+  scores: Record<KlimovType, number>;
+  top: { p: Profession; match: number }[];
+  verdict: string;
+  lang: Lang;
+  brand: string;
+  topTitle: string;
+}) {
+  const { leadType, scores, top, verdict, lang, brand, topTitle } = opts;
+  const theme = KLIMOV_THEME[leadType];
+  const types = KLIMOV_TYPES_I18N[lang];
+  const lead = types[leadType];
+
+  const W = 1080;
+  const H = 1350;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  // Фон
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, theme.from);
+  bg.addColorStop(1, theme.to);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Белая внутренняя карточка
+  const pad = 48;
+  roundRect(ctx, pad, pad, W - pad * 2, H - pad * 2, 44);
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+
+  // Иллюстрация с маскотом сверху карточки
+  const imgX = pad + 32;
+  const imgY = pad + 32;
+  const imgW = W - (pad + 32) * 2;
+  const imgH = Math.round((imgW * 9) / 16);
+  try {
+    const img = await loadImage(klimovImage(leadType));
+    ctx.save();
+    roundRect(ctx, imgX, imgY, imgW, imgH, 28);
+    ctx.clip();
+    ctx.drawImage(img, imgX, imgY, imgW, imgH);
+    ctx.restore();
+  } catch {}
+
+  // Бейдж типа и заголовок
+  let y = imgY + imgH + 56;
+  ctx.fillStyle = theme.from;
+  ctx.font = "700 26px Inter, system-ui, sans-serif";
+  ctx.fillText(`${brand.toUpperCase()}  ·  ${scores[leadType]} / ${KLIMOV_MAX}`, imgX, y);
+
+  y += 56;
+  ctx.fillStyle = "#14161f";
+  ctx.font = "800 50px Inter, system-ui, sans-serif";
+  ctx.fillText(lead.name, imgX, y);
+
+  y += 38;
+  ctx.fillStyle = "#5d6475";
+  ctx.font = "500 24px Inter, system-ui, sans-serif";
+  y = drawWrapped(ctx, verdict, imgX, y, imgW, 34, 2);
+
+  // Горизонтальные полосы по 5 типам (слева) и топ-3 профессий (справа)
+  y += 28;
+  const colGap = 40;
+  const leftW = 430;
+  const rightX = imgX + leftW + colGap;
+  const rightW = imgW - leftW - colGap;
+
+  let ly = y;
+  for (const k of KLIMOV_KEYS) {
+    const s = scores[k];
+    ctx.fillStyle = "#14161f";
+    ctx.font = "600 22px Inter, system-ui, sans-serif";
+    ctx.fillText(types[k].short, imgX, ly + 20);
+    ctx.fillStyle = "#5d6475";
+    ctx.textAlign = "right";
+    ctx.fillText(`${s}/${KLIMOV_MAX}`, imgX + leftW, ly + 20);
+    ctx.textAlign = "left";
+
+    roundRect(ctx, imgX, ly + 30, leftW, 14, 7);
+    ctx.fillStyle = "#e8eeff";
+    ctx.fill();
+
+    const fillW = Math.max(18, (s / KLIMOV_MAX) * leftW);
+    roundRect(ctx, imgX, ly + 30, fillW, 14, 7);
+    const barGrad = ctx.createLinearGradient(imgX, 0, imgX + leftW, 0);
+    barGrad.addColorStop(0, KLIMOV_THEME[k].from);
+    barGrad.addColorStop(1, KLIMOV_THEME[k].to);
+    ctx.fillStyle = barGrad;
+    ctx.fill();
+    ly += 64;
+  }
+
+  // Топ-3 подходящие профессии справа
+  let ry = y;
+  ctx.fillStyle = "#14161f";
+  ctx.font = "700 24px Inter, system-ui, sans-serif";
+  ctx.fillText(topTitle, rightX, ry + 20);
+  ry += 44;
+
+  for (const { p, match } of top.slice(0, 3)) {
+    roundRect(ctx, rightX, ry, rightW, 74, 18);
+    ctx.fillStyle = "#f6f7fb";
+    ctx.fill();
+    ctx.fillStyle = "#14161f";
+    ctx.font = "700 22px Inter, system-ui, sans-serif";
+    const nameText = p.name.length > 26 ? `${p.name.slice(0, 25)}…` : p.name;
+    ctx.fillText(nameText, rightX + 20, ry + 34);
+    ctx.fillStyle = "#5d6475";
+    ctx.font = "500 18px Inter, system-ui, sans-serif";
+    ctx.fillText(sphereLabel(p.sphere, lang), rightX + 20, ry + 58);
+
+    ctx.fillStyle = theme.from;
+    ctx.font = "800 24px Inter, system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(`${match}%`, rightX + rightW - 20, ry + 45);
+    ctx.textAlign = "left";
+    ry += 88;
+  }
+
+  // Футер карточки
+  const footY = H - pad - 34;
+  ctx.fillStyle = "#5d6475";
+  ctx.font = "600 24px Inter, system-ui, sans-serif";
+  ctx.fillText("profatlas.me", imgX, footY);
+  ctx.textAlign = "right";
+  ctx.fillStyle = theme.from;
+  ctx.fillText(brand, imgX + imgW, footY);
+  ctx.textAlign = "left";
+
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+  if (!blob) return;
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `profatlas-${leadType.toLowerCase()}.png`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new window.Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawWrapped(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxW: number,
+  lineH: number,
+  maxLines: number,
+): number {
+  const words = text.split(" ");
+  let line = "";
+  let lines = 0;
+  let curY = y;
+  for (const w of words) {
+    const test = line ? `${line} ${w}` : w;
+    if (ctx.measureText(test).width > maxW && line) {
+      lines++;
+      if (lines >= maxLines) {
+        ctx.fillText(`${line}…`, x, curY);
+        return curY + lineH;
+      }
+      ctx.fillText(line, x, curY);
+      curY += lineH;
+      line = w;
+    } else {
+      line = test;
+    }
+  }
+  if (line) {
+    ctx.fillText(line, x, curY);
+    curY += lineH;
+  }
+  return curY;
+}
+
 export function CareerTest() {
   const { lang, t } = useI18n();
   const [answers, setAnswers] = useState<number[]>([]);
   const [step, setStep] = useState(0);
+  const [exporting, setExporting] = useState(false);
   const [hover, setHover] = useState<{ step: number; side: number } | null>(null);
   const hoverSide = hover?.step === step ? hover.side : null;
   const setHoverSide = (side: number | null) => setHover(side === null ? null : { step, side });
@@ -169,16 +376,45 @@ export function CareerTest() {
   }
 
   const sorted = KLIMOV_KEYS.map((k) => [k, result.scores[k]] as const).sort((a, b) => b[1] - a[1]);
-  const lead = klimovTypes[sorted[0][0]];
+  const leadType = sorted[0][0];
+  const lead = klimovTypes[leadType];
   const second = klimovTypes[sorted[1][0]];
+
+  async function handleDownload() {
+    if (!result || exporting) return;
+    setExporting(true);
+    try {
+      await exportResultPng({
+        leadType,
+        scores: result.scores,
+        top: result.top,
+        verdict: result.verdict,
+        lang,
+        brand: t.brand,
+        topTitle: t.test.cardTopMatches,
+      });
+    } finally {
+      setExporting(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{t.test.resultTitle}</h1>
-        <button onClick={restart} className="rounded-xl border border-line px-4 py-2 text-sm hover:border-accent">
-          {t.test.restart}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={handleDownload}
+            disabled={exporting}
+            className="rounded-xl bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-60"
+          >
+            {exporting ? t.test.downloadingCard : t.test.downloadCard}
+          </button>
+          <button onClick={restart} className="rounded-xl border border-line px-4 py-2 text-sm hover:border-accent">
+            {t.test.restart}
+          </button>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -204,7 +440,14 @@ export function CareerTest() {
           <p className="mt-4 text-sm">{result.verdict}</p>
 
           <div className="mt-4 overflow-hidden rounded-xl bg-accent-soft text-sm">
-            <KlimovArt type={sorted[0][0]} className="art-float-always h-28" />
+            <Image
+              src={klimovImage(leadType)}
+              alt={lead.name}
+              width={1280}
+              height={720}
+              unoptimized
+              className="aspect-video w-full object-cover"
+            />
             <div className="p-4">
               <div className="font-semibold">{lead.name}</div>
               <p className="mt-1">{lead.about}</p>

@@ -96,6 +96,6 @@ export async function getCityOverview(
 
   // неполную сводку держим недолго, чтобы быстрее догрузить пропуски
   if (failed.length > 0) cacheLife("minutes");
-  else cacheLife("hours");
+  else cacheLife("market");
   return { ok: true, placeKey, currency, professions, skipped, failed, fetchedAt: new Date().toISOString() };
 }
