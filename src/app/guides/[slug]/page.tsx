@@ -13,6 +13,14 @@ export async function generateMetadata({ params }: PageProps<"/guides/[slug]">):
     ? {
         title: `${g.title} — Атлас профессий`,
         description: g.excerpt,
+        alternates: { canonical: `/guides/${g.slug}` },
+        openGraph: {
+          type: "article",
+          title: g.title,
+          description: g.excerpt,
+          publishedTime: g.updatedAt,
+          modifiedTime: g.updatedAt,
+        },
       }
     : { title: "Статья не найдена — Атлас профессий" };
 }
@@ -20,5 +28,22 @@ export async function generateMetadata({ params }: PageProps<"/guides/[slug]">):
 export default async function GuideDetailPage({ params }: PageProps<"/guides/[slug]">) {
   const g = getGuide((await params).slug);
   if (!g) notFound();
-  return <GuideArticleView guide={g} />;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: g.title,
+    description: g.excerpt,
+    datePublished: g.updatedAt,
+    dateModified: g.updatedAt,
+    inLanguage: "ru",
+    author: { "@type": "Organization", name: "Атлас профессий", url: "https://www.profatlas.me" },
+    publisher: { "@type": "Organization", name: "Атлас профессий", url: "https://www.profatlas.me" },
+    mainEntityOfPage: `https://www.profatlas.me/guides/${g.slug}`,
+  };
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <GuideArticleView guide={g} />
+    </>
+  );
 }
