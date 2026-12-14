@@ -29,8 +29,11 @@ export function AdSlot({
   const insRef = useRef<HTMLModElement | null>(null);
 
   useEffect(() => {
-    if (!slotId || !ADS.clientId) return;
-    if (insRef.current?.getAttribute("data-adsbygoogle-status")) return;
+    const el = insRef.current;
+    if (!slotId || !ADS.clientId || !el) return;
+    if (el.getAttribute("data-adsbygoogle-status")) return;
+    // Не инициализируем скрытые через CSS (display: none) слоты — иначе AdSense бросает availableWidth=0
+    if (el.offsetWidth === 0) return;
     try {
       (window.adsbygoogle = window.adsbygoogle || []).push({});
     } catch {
