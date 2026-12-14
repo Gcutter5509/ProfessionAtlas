@@ -6,6 +6,7 @@ export type UiDict = {
   nav: {
     catalog: string;
     test: string;
+    guides: string;
     events: string;
     about: string;
   };
@@ -137,6 +138,15 @@ export type UiDict = {
     fitHigh: string;
     fitMid: string;
     fitLow: string;
+    overviewTitle: string;
+    overviewLead: (name: string, sphere: string, short: string, benefit: string) => string;
+    faqTitle: string;
+    faqStudyQ: (name: string) => string;
+    faqStudyA: (path: string, years: string) => string;
+    faqEntQ: (name: string) => string;
+    faqEntA: (ent: string) => string;
+    faqWorkQ: (name: string) => string;
+    faqWorkA: (workplaces: string, skills: string) => string;
   };
   cityStats: {
     salaryTitle: (where: string) => string;
@@ -215,6 +225,21 @@ export type UiDict = {
     programLink: string;
     empty: string;
   };
+  guides: {
+    pageTitle: string;
+    pageIntro: string;
+    readTime: (min: number) => string;
+    readMore: string;
+    backAll: string;
+    relatedProfessions: string;
+    ctaTitle: string;
+    ctaBody: string;
+    ctaBtn: string;
+    homeSectionTitle: string;
+    homeAllLink: string;
+    homeFaqTitle: string;
+    homeFaq: { q: string; a: string }[];
+  };
   events: {
     title: string;
     intro: string;
@@ -267,7 +292,7 @@ export type UiDict = {
 export const UI: Record<Lang, UiDict> = {
   ru: {
     brand: "Атлас профессий",
-    nav: { catalog: "Каталог", test: "Тест", events: "Дни профессий", about: "О нас" },
+    nav: { catalog: "Каталог", test: "Тест", guides: "Гид", events: "Дни профессий", about: "О нас" },
     footer: {
       about: "О нас",
       contacts: "Контакты",
@@ -405,6 +430,16 @@ export const UI: Record<Lang, UiDict> = {
       fitHigh: "По характеру — отличное совпадение! Загляни на день открытых дверей и посмотри работу вживую.",
       fitMid: "Неплохое совпадение. Чего-то может не хватать, но многое развивается с опытом.",
       fitLow: "Похоже, эта работа не очень в твоём характере. Посмотри похожие профессии ниже или пройди тест.",
+      overviewTitle: "Краткий справочник по профессии",
+      overviewLead: (name, sphere, short, benefit) =>
+        `${name} относится к сфере «${sphere}». ${short} ${benefit}`,
+      faqTitle: "Частые вопросы",
+      faqStudyQ: (name) => `Сколько учиться на профессию «${name}»?`,
+      faqStudyA: (path, years) => `${path}. Минимальный ориентир до старта работы — ${years}.`,
+      faqEntQ: (name) => `Какие профильные предметы ЕНТ нужны для направления «${name}»?`,
+      faqEntA: (ent) => `Основные профильные предметы: ${ent}. Перед подачей документов сверяйте актуальный список ГОП на сайте вуза.`,
+      faqWorkQ: (name) => `Где работают специалисты и какие навыки ценятся в профессии «${name}»?`,
+      faqWorkA: (workplaces, skills) => `Типичные места работы: ${workplaces}. Ключевые навыки: ${skills}.`,
     },
     cityStats: {
       salaryTitle: (where) => `Зарплата ${where}`,
@@ -481,6 +516,35 @@ export const UI: Record<Lang, UiDict> = {
       programLink: "Эта специальность",
       empty: "По этому запросу вузов не найдено.",
     },
+    guides: {
+      pageTitle: "Гид абитуриента: статьи и советы",
+      pageIntro:
+        "Подробные разборы для школьников 9–11 классов и родителей: выбор профессии, ЕНТ и гранты, сравнение колледжа и вуза, старт карьеры без опыта.",
+      readTime: (m) => `${m} мин чтения`,
+      readMore: "Читать статью →",
+      backAll: "← Все статьи гида",
+      relatedProfessions: "Профессии из статьи",
+      ctaTitle: "Не знаешь, с какой сферы начать?",
+      ctaBody: "Пройди 5-минутный профориентационный тест по методике Е. А. Климова — получишь свой профиль и подборку подходящих профессий.",
+      ctaBtn: "Пройти тест →",
+      homeSectionTitle: "Гид абитуриента",
+      homeAllLink: "Все статьи →",
+      homeFaqTitle: "Частые вопросы об «Атласе профессий»",
+      homeFaq: [
+        {
+          q: "Откуда на сайте берутся данные о зарплатах и вакансиях?",
+          a: "Статистика вакансий и медианные зарплаты подгружаются с площадок hh (hh.kz, hh.ru, rabota.by и др.) по выбранному городу и регулярно обновляются. Если по редкой профессии мало вакансий с указанной зарплатой, мы показываем справочную оценку с поправкой на регион.",
+        },
+        {
+          q: "Как подобрать профессию по предметам ЕНТ?",
+          a: "Вверху каталога выберите нужную связку профильных предметов (например, «Математика + Физика» или «Биология + Химия») — список сразу покажет подходящие направления, а внутри каждой карточки можно посмотреть вузы в вашем городе.",
+        },
+        {
+          q: "Тест и справочник действительно бесплатные?",
+          a: "Да, все разделы сайта — каталог из 61 профессии, тест по методике Климова, сравнение специальностей, поиск университетов и статьи гида — полностью бесплатны и не требуют регистрации.",
+        },
+      ],
+    },
     events: {
       title: "Дни профессий: посмотри работу вживую",
       intro:
@@ -542,7 +606,7 @@ export const UI: Record<Lang, UiDict> = {
 
   kk: {
     brand: "Мамандықтар атласы",
-    nav: { catalog: "Каталог", test: "Тест", events: "Мамандық күндері", about: "Біз туралы" },
+    nav: { catalog: "Каталог", test: "Тест", guides: "Гид", events: "Мамандық күндері", about: "Біз туралы" },
     footer: {
       about: "Біз туралы",
       contacts: "Байланыс",
@@ -680,6 +744,16 @@ export const UI: Record<Lang, UiDict> = {
       fitHigh: "Мінезіңе өте жақсы сәйкес келеді! Ашық есік күніне барып, жұмысты көзбен көріп қайт.",
       fitMid: "Жақсы сәйкестік. Кейбір дағдылар жетіспеуі мүмкін, бірақ көбі тәжірибемен келеді.",
       fitLow: "Бұл жұмыс мінезіңе онша сәйкес емес сияқты. Төмендегі ұқсас мамандықтарды қара немесе тест тапсыр.",
+      overviewTitle: "Мамандық туралы қысқаша анықтама",
+      overviewLead: (name, sphere, short, benefit) =>
+        `${name} — «${sphere}» саласына жататын мамандық. ${short} ${benefit}`,
+      faqTitle: "Жиі қойылатын сұрақтар",
+      faqStudyQ: (name) => `«${name}» мамандығына қанша уақыт оқу керек?`,
+      faqStudyA: (path, years) => `${path}. Жұмысты бастауға дейінгі ең аз мерзім — ${years}.`,
+      faqEntQ: (name) => `«${name}» бағытына ҰБТ-да қандай бейіндік пәндер керек?`,
+      faqEntA: (ent) => `Негізгі бейіндік пәндер: ${ent}. Құжат тапсырар алдында таңдаған ЖОО сайтынан нақтылап ал.`,
+      faqWorkQ: (name) => `«${name}» мамандары қайда жұмыс істейді және қандай дағдылар маңызды?`,
+      faqWorkA: (workplaces, skills) => `Негізгі жұмыс орындары: ${workplaces}. Маңызды дағдылар: ${skills}.`,
     },
     cityStats: {
       salaryTitle: (where) => `Жалақы (${where})`,
@@ -756,6 +830,35 @@ export const UI: Record<Lang, UiDict> = {
       programLink: "Осы мамандық",
       empty: "Бұл сұрау бойынша ЖОО табылмады.",
     },
+    guides: {
+      pageTitle: "Талапкер гиді: мақалалар мен кеңестер",
+      pageIntro:
+        "9–11 сынып оқушылары мен ата-аналарға арналған пайдалы нұсқаулықтар: мамандық таңдау, ҰБТ мен гранттар, колледж және ЖОО салыстыруы, тәжірибесіз алғашқы жұмыс.",
+      readTime: (m) => `${m} мин оқу`,
+      readMore: "Мақаланы оқу →",
+      backAll: "← Барлық мақалалар",
+      relatedProfessions: "Мақаладағы мамандықтар",
+      ctaTitle: "Қай саладан бастауды білмейсің бе?",
+      ctaBody: "Е. А. Климов әдістемесі бойынша 5 минуттық тест тапсыр — өз профиліңді және сәйкес мамандықтар тізімін ал.",
+      ctaBtn: "Тест тапсыру →",
+      homeSectionTitle: "Талапкер гиді",
+      homeAllLink: "Барлық мақалалар →",
+      homeFaqTitle: "«Мамандықтар атласы» туралы жиі сұрақтар",
+      homeFaq: [
+        {
+          q: "Сайттағы жалақы мен бос орындар деректері қайдан алынады?",
+          a: "Бос орындар саны мен медианалық жалақы таңдалған қала бойынша hh алаңдарынан (hh.kz, hh.ru, rabota.by және т.б.) жүктеліп, жүйелі түрде жаңартылады. Жалақысы көрсетілген вакансиялар аз болса, өңірге түзетілген анықтамалық бағалау көрсетіледі.",
+        },
+        {
+          q: "ҰБТ пәндері бойынша мамандықты қалай таңдауға болады?",
+          a: "Каталогтың жоғарғы жағынан бейіндік пәндер жұбын таңдаңыз (мысалы, «Математика + Физика» немесе «Биология + Химия») — тізім сәйкес мамандықтарды бірден көрсетеді.",
+        },
+        {
+          q: "Тест пен анықтамалық тегін бе?",
+          a: "Иә, 61 мамандық каталогы, Климов тесті, мамандықтарды салыстыру, ЖОО іздеу және гид мақалалары толығымен тегін әрі тіркелуді қажет етпейді.",
+        },
+      ],
+    },
     events: {
       title: "Мамандық күндері: жұмысты көзбен көр",
       intro:
@@ -817,7 +920,7 @@ export const UI: Record<Lang, UiDict> = {
 
   en: {
     brand: "Profession Atlas",
-    nav: { catalog: "Catalog", test: "Career Test", events: "Career Days", about: "About" },
+    nav: { catalog: "Catalog", test: "Career Test", guides: "Guides", events: "Career Days", about: "About" },
     footer: {
       about: "About",
       contacts: "Contacts",
@@ -955,6 +1058,16 @@ export const UI: Record<Lang, UiDict> = {
       fitHigh: "Great personality match! Visit an open house or talk to someone in this field to see it firsthand.",
       fitMid: "Solid match. A few traits might feel new, but many skills grow naturally with experience.",
       fitLow: "This path might not match your natural style. Check similar careers below or take the career test.",
+      overviewTitle: "Career overview & key facts",
+      overviewLead: (name, sphere, short, benefit) =>
+        `${name} belongs to the "${sphere}" field. ${short} ${benefit}`,
+      faqTitle: "Frequently asked questions",
+      faqStudyQ: (name) => `How long does it take to study for ${name}?`,
+      faqStudyA: (path, years) => `${path}. Minimum timeline to start working: ${years}.`,
+      faqEntQ: (name) => `Which entrance exam subjects are needed for ${name}?`,
+      faqEntA: (ent) => `Typical required subjects: ${ent}. Always verify current admission requirements on your target university's website.`,
+      faqWorkQ: (name) => `Where do ${name} professionals work and what skills matter most?`,
+      faqWorkA: (workplaces, skills) => `Typical workplaces: ${workplaces}. Core skills: ${skills}.`,
     },
     cityStats: {
       salaryTitle: (where) => `Salary (${where})`,
@@ -1030,6 +1143,35 @@ export const UI: Record<Lang, UiDict> = {
       siteLink: "University site",
       programLink: "This program",
       empty: "No universities match your filter.",
+    },
+    guides: {
+      pageTitle: "Student Guides & Career Advice",
+      pageIntro:
+        "In-depth articles for high school students and parents: choosing a career, college vs. university, entrance exams and scholarships, and landing your first job.",
+      readTime: (m) => `${m} min read`,
+      readMore: "Read guide →",
+      backAll: "← All guides",
+      relatedProfessions: "Careers mentioned in this guide",
+      ctaTitle: "Not sure which field fits you?",
+      ctaBody: "Take the 5-minute Klimov career test to discover your leading career types and matched professions.",
+      ctaBtn: "Take the test →",
+      homeSectionTitle: "Student Guides",
+      homeAllLink: "All guides →",
+      homeFaqTitle: "Frequently Asked Questions",
+      homeFaq: [
+        {
+          q: "Where do salary and job opening numbers come from?",
+          a: "Vacancy counts and median salaries are fetched from hh job boards (hh.kz, hh.ru, rabota.by, etc.) for your selected city and refreshed regularly. When few listings disclose salaries, we display a regionally adjusted database estimate.",
+        },
+        {
+          q: "How can I filter careers by my school exam subjects?",
+          a: "Use the exam subject dropdown at the top of the catalog (for example, Math + Physics or Biology + Chemistry) to see matching careers immediately, then open any career to browse local universities.",
+        },
+        {
+          q: "Is Profession Atlas free to use?",
+          a: "Yes — the 61-career directory, Klimov test, career comparison tool, university finder, and student guides are completely free and require no account.",
+        },
+      ],
     },
     events: {
       title: "Career Days: see the work in person",

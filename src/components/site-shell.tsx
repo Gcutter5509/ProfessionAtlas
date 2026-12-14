@@ -24,6 +24,9 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
             <Link href="/test" className="whitespace-nowrap rounded-lg px-2 py-1 hover:text-foreground md:px-0 md:py-0">
               {t.nav.test}
             </Link>
+            <Link href="/guides" className="whitespace-nowrap rounded-lg px-2 py-1 hover:text-foreground md:px-0 md:py-0">
+              {t.nav.guides}
+            </Link>
             <Link href="/events" className="whitespace-nowrap rounded-lg px-2 py-1 hover:text-foreground md:px-0 md:py-0">
               {t.nav.events}
             </Link>
@@ -49,6 +52,9 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
       <footer className="border-t border-line px-4 py-6 text-center text-xs text-muted">
         <div className="mx-auto flex max-w-6xl flex-col items-center gap-3">
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5">
+            <Link href="/guides" className="hover:text-foreground">
+              {t.nav.guides}
+            </Link>
             <Link href="/about" className="hover:text-foreground">
               {t.footer.about}
             </Link>

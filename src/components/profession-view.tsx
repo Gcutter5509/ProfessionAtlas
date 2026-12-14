@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { Profession } from "@/data/professions";
-import { sphereLabel, traitLabel } from "@/lib/i18n-data";
+import { formatStudyI18n, sphereLabel, traitLabel } from "@/lib/i18n-data";
 import { localizeProfession } from "@/lib/professions-i18n";
 import { AdBanner } from "./ad-slot";
 import { accentVars, SPHERE_THEME, SphereArt } from "./art";
@@ -15,6 +15,8 @@ export function ProfessionView({ p: raw, similar: rawSimilar }: { p: Profession;
   const { lang, t } = useI18n();
   const p = localizeProfession(raw, lang);
   const similar = rawSimilar.map((o) => localizeProfession(o, lang));
+  const sp = sphereLabel(p.sphere, lang);
+  const studyYears = formatStudyI18n(p.study.years, lang);
 
   return (
     <div className="sphere-accent space-y-6" style={accentVars(SPHERE_THEME[p.sphere])}>
@@ -27,9 +29,7 @@ export function ProfessionView({ p: raw, similar: rawSimilar }: { p: Profession;
         <div className="absolute inset-0 bg-gradient-to-r from-black/40 via-black/15 to-transparent" />
         <div className="relative grid gap-4 p-5 sm:grid-cols-[1fr_14rem] sm:p-8">
           <div>
-            <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-medium backdrop-blur">
-              {sphereLabel(p.sphere, lang)}
-            </span>
+            <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-medium backdrop-blur">{sp}</span>
             <h1 className="mt-3 text-2xl font-bold drop-shadow sm:text-4xl">{p.name}</h1>
             <p className="mt-2 max-w-2xl text-base text-white/90 sm:text-lg">{p.short}</p>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -66,6 +66,61 @@ export function ProfessionView({ p: raw, similar: rawSimilar }: { p: Profession;
         </div>
         <CityStats p={p} />
       </div>
+
+      {/* Полный видимый текстовый справочник и FAQ — всегда в HTML для читателей и поисковых систем */}
+      <section className="reveal rounded-2xl border border-line bg-card p-5 sm:p-6">
+        <h2 className="text-lg font-semibold">{t.profession.overviewTitle}</h2>
+        <p className="mt-2 text-sm leading-relaxed text-muted">
+          {t.profession.overviewLead(p.name, sp, p.short, p.benefit)}
+        </p>
+
+        <div className="mt-5 grid gap-5 md:grid-cols-3">
+          <div>
+            <h3 className="text-sm font-semibold">{t.profession.tabTasks}</h3>
+            <ul className="mt-2 list-disc space-y-1 pl-4 text-sm text-muted">
+              {p.tasks.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold">{t.profession.tabSkills}</h3>
+            <ul className="mt-2 list-disc space-y-1 pl-4 text-sm text-muted">
+              {p.skills.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold">{t.profession.tabWork}</h3>
+            <ul className="mt-2 list-disc space-y-1 pl-4 text-sm text-muted">
+              {p.workplaces.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-6 border-t border-line pt-5">
+          <h3 className="text-base font-semibold">{t.profession.faqTitle}</h3>
+          <dl className="mt-3 space-y-3 text-sm">
+            <div>
+              <dt className="font-medium text-foreground">{t.profession.faqStudyQ(p.name)}</dt>
+              <dd className="mt-0.5 text-muted">{t.profession.faqStudyA(p.study.path, studyYears)}</dd>
+            </div>
+            <div>
+              <dt className="font-medium text-foreground">{t.profession.faqEntQ(p.name)}</dt>
+              <dd className="mt-0.5 text-muted">{t.profession.faqEntA(p.ent)}</dd>
+            </div>
+            <div>
+              <dt className="font-medium text-foreground">{t.profession.faqWorkQ(p.name)}</dt>
+              <dd className="mt-0.5 text-muted">
+                {t.profession.faqWorkA(p.workplaces.join(", "), p.skills.join(", "))}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
 
       <AdBanner id="profession-middle" />
 
