@@ -59,12 +59,10 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
               {t.footer.privacy}
             </Link>
             <a
-              href="https://t.me/dvmb_luck"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="mailto:profatlas13@gmail.com"
               className="hover:text-foreground"
             >
-              Telegram: @dvmb_luck
+              profatlas13@gmail.com
             </a>
           </div>
           <p>{t.footer.disclaimer}</p>

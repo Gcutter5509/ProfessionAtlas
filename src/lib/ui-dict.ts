@@ -461,7 +461,7 @@ export const UI: Record<Lang, UiDict> = {
         "Все цифры на сайте носят информационный характер: перед поступлением или выбором курсов рекомендуем сверять условия приёма и программы на официальных сайтах вузов, колледжей и работодателей.",
       contactsTitle: "Контакты",
       contactsBody:
-        "Нашли неточность, хотите предложить новую профессию, добавить день открытых дверей вашей школы или вуза либо обсудить сотрудничество? Напишите автору проекта в Telegram:",
+        "Нашли неточность, хотите предложить новую профессию, добавить день открытых дверей вашей школы или вуза либо обсудить сотрудничество? Напишите автору проекта на почту:",
       backCatalog: "← Вернуться в каталог",
       privacyLink: "Политика конфиденциальности",
     },
@@ -481,9 +481,9 @@ export const UI: Record<Lang, UiDict> = {
       s2GooglePolicy: "политикой Google в отношении рекламы",
       s3Title: "3. Внешние ссылки и сервисы",
       s3Body:
-        "Сайт может содержать ссылки на внешние ресурсы (например, сервисы поиска работы, сайты учебных заведений или Telegram). Мы не контролируем политику конфиденциальности сторонних сайтов и рекомендуем знакомиться с ней отдельно.",
+        "Сайт может содержать ссылки на внешние ресурсы (например, сервисы поиска работы или сайты учебных заведений). Мы не контролируем политику конфиденциальности сторонних сайтов и рекомендуем знакомиться с ней отдельно.",
       s4Title: "4. Контакты",
-      s4Before: "По любым вопросам, связанным с работой сайта или этой политикой, вы можете связаться с автором проекта в Telegram:",
+      s4Before: "По любым вопросам, связанным с работой сайта или этой политикой, вы можете связаться с автором проекта по электронной почте:",
       s4OrPage: "или на странице",
       s4AboutLink: "«О нас и контакты»",
     },
@@ -706,7 +706,7 @@ export const UI: Record<Lang, UiDict> = {
         "Сайттағы барлық сандар ақпараттық сипатқа ие: оқуға түсер алдында қабылдау шарттарын ЖОО, колледж және жұмыс берушілердің ресми сайттарынан тексеруді ұсынамыз.",
       contactsTitle: "Байланыс",
       contactsBody:
-        "Қате тапсаңыз, жаңа мамандық немесе мектеп/ЖОО ашық есік күнін ұсынғыңыз келсе, не ынтымақтастық бойынша жоба авторына Telegram арқылы жазыңыз:",
+        "Қате тапсаңыз, жаңа мамандық немесе мектеп/ЖОО ашық есік күнін ұсынғыңыз келсе, не ынтымақтастық бойынша жоба авторына электрондық пошта арқылы жазыңыз:",
       backCatalog: "← Каталогқа оралу",
       privacyLink: "Құпиялылық саясаты",
     },
@@ -726,9 +726,9 @@ export const UI: Record<Lang, UiDict> = {
       s2GooglePolicy: "Google-дың жарнама саясатымен",
       s3Title: "3. Сыртқы сілтемелер мен сервистер",
       s3Body:
-        "Сайтта сыртқы ресурстарға сілтемелер болуы мүмкін (мысалы, жұмыс іздеу сервистері, оқу орындарының сайттары немесе Telegram). Біз бөгде сайттардың құпиялылық саясатын бақыламаймыз және онымен бөлек танысуды ұсынамыз.",
+        "Сайтта сыртқы ресурстарға сілтемелер болуы мүмкін (мысалы, жұмыс іздеу сервистері немесе оқу орындарының сайттары). Біз бөгде сайттардың құпиялылық саясатын бақыламаймыз және онымен бөлек танысуды ұсынамыз.",
       s4Title: "4. Байланыс",
-      s4Before: "Сайт жұмысы немесе осы саясат бойынша кез келген сұрақпен жоба авторына Telegram арқылы хабарласа аласыз:",
+      s4Before: "Сайт жұмысы немесе осы саясат бойынша кез келген сұрақпен жоба авторына электрондық пошта арқылы хабарласа аласыз:",
       s4OrPage: "немесе",
       s4AboutLink: "«Біз туралы және байланыс»",
     },
@@ -951,7 +951,7 @@ export const UI: Record<Lang, UiDict> = {
         "All numbers on the site are for reference only: before applying, please verify admission rules and programs on official university, college, and employer websites.",
       contactsTitle: "Contacts",
       contactsBody:
-        "Found an inaccuracy, want to suggest a new career, submit a school or university open house, or discuss collaboration? Message the author on Telegram:",
+        "Found an inaccuracy, want to suggest a new career, submit a school or university open house, or discuss collaboration? Email the author:",
       backCatalog: "← Back to catalog",
       privacyLink: "Privacy Policy",
     },
@@ -971,9 +971,9 @@ export const UI: Record<Lang, UiDict> = {
       s2GooglePolicy: "Google's Advertising Privacy Policy",
       s3Title: "3. External links & services",
       s3Body:
-        "This site may link to external websites (such as job boards, universities, or Telegram). We do not control the privacy practices of third-party sites and encourage you to review their policies separately.",
+        "This site may link to external websites (such as job boards or university websites). We do not control the privacy practices of third-party sites and encourage you to review their policies separately.",
       s4Title: "4. Contacts",
-      s4Before: "If you have any questions about this site or privacy policy, you can contact the author on Telegram:",
+      s4Before: "If you have any questions about this site or privacy policy, you can contact the author by email:",
       s4OrPage: "or visit the",
       s4AboutLink: "About & Contacts page",
     },

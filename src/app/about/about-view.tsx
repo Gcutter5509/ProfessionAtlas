@@ -43,12 +43,10 @@ export function AboutView() {
         <p className="text-sm text-muted">{t.about.contactsBody}</p>
         <div className="pt-1">
           <a
-            href="https://t.me/dvmb_luck"
-            target="_blank"
-            rel="noopener noreferrer"
+            href="mailto:profatlas13@gmail.com"
             className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
           >
-            Telegram: @dvmb_luck
+            profatlas13@gmail.com
           </a>
         </div>
       </section>

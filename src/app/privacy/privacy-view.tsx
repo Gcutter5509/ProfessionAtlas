@@ -54,12 +54,10 @@ export function PrivacyView() {
         <p>
           {t.privacy.s4Before}{" "}
           <a
-            href="https://t.me/dvmb_luck"
-            target="_blank"
-            rel="noopener noreferrer"
+            href="mailto:profatlas13@gmail.com"
             className="text-accent underline hover:opacity-80"
           >
-            @dvmb_luck
+            profatlas13@gmail.com
           </a>{" "}
           {t.privacy.s4OrPage}{" "}
           <Link href="/about" className="text-accent underline hover:opacity-80">
