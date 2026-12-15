@@ -171,7 +171,7 @@ export function Catalog() {
   }, [available, q, sphere, entGroup, favOnly, favorites, sort, bySlug, place.key, place.kztRate, lang, intl]);
 
   return (
-    <div className="space-y-5">
+    <div id="catalog" className="scroll-mt-20 space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row">
         <SearchBox value={q} onChange={setQ} items={available} bySlug={bySlug} />
         <select

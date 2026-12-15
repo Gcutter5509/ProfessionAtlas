@@ -18,7 +18,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
           </Link>
 
           <nav className="no-scrollbar order-3 -mx-4 flex w-full shrink-0 gap-1 overflow-x-auto px-3 text-sm text-muted md:order-2 md:mx-0 md:w-auto md:gap-3.5 md:overflow-visible md:px-0">
-            <Link href="/" className="whitespace-nowrap rounded-lg px-2 py-1 hover:text-foreground md:px-0 md:py-0">
+            <Link href="/#catalog" className="whitespace-nowrap rounded-lg px-2 py-1 hover:text-foreground md:px-0 md:py-0">
               {t.nav.catalog}
             </Link>
             <Link href="/test" className="whitespace-nowrap rounded-lg px-2 py-1 hover:text-foreground md:px-0 md:py-0">
