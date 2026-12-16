@@ -24,6 +24,9 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
             <Link href="/test" className="whitespace-nowrap rounded-lg px-2 py-1 hover:text-foreground md:px-0 md:py-0">
               {t.nav.test}
             </Link>
+            <Link href="/ent" className="whitespace-nowrap rounded-lg px-2 py-1 hover:text-foreground md:px-0 md:py-0">
+              {t.nav.ent}
+            </Link>
             <Link href="/guides" className="whitespace-nowrap rounded-lg px-2 py-1 hover:text-foreground md:px-0 md:py-0">
               {t.nav.guides}
             </Link>

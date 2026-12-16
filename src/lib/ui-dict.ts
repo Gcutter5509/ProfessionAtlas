@@ -6,6 +6,7 @@ export type UiDict = {
   nav: {
     catalog: string;
     test: string;
+    ent: string;
     guides: string;
     events: string;
     about: string;
@@ -292,7 +293,7 @@ export type UiDict = {
 export const UI: Record<Lang, UiDict> = {
   ru: {
     brand: "Атлас профессий",
-    nav: { catalog: "Каталог", test: "Тест", guides: "Гид", events: "Дни профессий", about: "О нас" },
+    nav: { catalog: "Каталог", test: "Тест", ent: "Трекер ЕНТ", guides: "Гид", events: "Дни профессий", about: "О нас" },
     footer: {
       about: "О нас",
       contacts: "Контакты",
@@ -606,7 +607,7 @@ export const UI: Record<Lang, UiDict> = {
 
   kk: {
     brand: "Мамандықтар атласы",
-    nav: { catalog: "Каталог", test: "Тест", guides: "Гид", events: "Мамандық күндері", about: "Біз туралы" },
+    nav: { catalog: "Каталог", test: "Тест", ent: "ҰБТ трекері", guides: "Гид", events: "Мамандық күндері", about: "Біз туралы" },
     footer: {
       about: "Біз туралы",
       contacts: "Байланыс",
@@ -920,7 +921,7 @@ export const UI: Record<Lang, UiDict> = {
 
   en: {
     brand: "Profession Atlas",
-    nav: { catalog: "Catalog", test: "Career Test", guides: "Guides", events: "Career Days", about: "About" },
+    nav: { catalog: "Catalog", test: "Career Test", ent: "ENT Tracker", guides: "Guides", events: "Career Days", about: "About" },
     footer: {
       about: "About",
       contacts: "Contacts",

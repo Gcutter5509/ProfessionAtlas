@@ -8,13 +8,20 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/professions/[slug]">) {
   const p = getProfession((await params).slug);
-  return p
-    ? {
-        title: `${p.name} — Атлас профессий`,
-        description: p.short,
-        alternates: { canonical: `/professions/${p.slug}` },
-      }
-    : { title: "Профессия не найдена" };
+  if (!p) return { title: "Профессия не найдена — Атлас профессий" };
+  const title = `${p.name}: зарплата, ЕНТ и вузы — Атлас профессий`;
+  const description = `${p.short} Зарплаты и свежие вакансии в твоём городе, предметы ЕНТ (${p.ent}), обучение ${formatStudy(p.study.years)} и список вузов.`;
+  return {
+    title,
+    description,
+    alternates: { canonical: `/professions/${p.slug}` },
+    openGraph: {
+      type: "article",
+      url: `https://www.profatlas.me/professions/${p.slug}`,
+      title,
+      description,
+    },
+  };
 }
 
 export default async function ProfessionPage({ params }: PageProps<"/professions/[slug]">) {
@@ -56,9 +63,20 @@ export default async function ProfessionPage({ params }: PageProps<"/professions
     ],
   };
 
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Атлас профессий", item: "https://www.profatlas.me/" },
+      { "@type": "ListItem", position: 2, name: "Профессии", item: "https://www.profatlas.me/#catalog" },
+      { "@type": "ListItem", position: 3, name: p.name, item: `https://www.profatlas.me/professions/${p.slug}` },
+    ],
+  };
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
       <ProfessionView p={p} similar={similar} />
     </>
   );

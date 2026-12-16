@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   title: "Политика конфиденциальности — Атлас профессий",
   description:
     "Политика конфиденциальности сайта profatlas.me: обработка данных, файлы cookie и использование Google AdSense.",
+  alternates: { canonical: "/privacy" },
 };
 
 export default function PrivacyPage() {

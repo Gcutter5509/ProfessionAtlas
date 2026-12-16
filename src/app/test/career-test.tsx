@@ -20,6 +20,115 @@ import type { Lang } from "@/lib/lang";
 import { localizeProfession } from "@/lib/professions-i18n";
 
 const TOTAL = KLIMOV_QUESTIONS.length;
+const LAST_RESULT_KEY = "atlas-klimov-last-v1";
+
+type FriendProfile = {
+  scores: Record<KlimovType, number>;
+  name: string;
+};
+
+const COMPARE_COPY: Record<
+  Lang,
+  {
+    friendDefault: string;
+    youLabel: string;
+    bannerTitle: (name: string, lead: string) => string;
+    bannerSub: string;
+    useSavedBtn: string;
+    clearFriendBtn: string;
+    compatTitle: (name: string) => string;
+    compatHigh: string;
+    compatMid: string;
+    compatDiff: string;
+    sharedTitle: string;
+    shareTitle: string;
+    shareSub: string;
+    namePlaceholder: string;
+    copyLinkBtn: string;
+    copiedBtn: string;
+  }
+> = {
+  ru: {
+    friendDefault: "Друг",
+    youLabel: "Ты",
+    bannerTitle: (name, lead) => `${name} делится результатом теста (${lead})`,
+    bannerSub: "Пройди 20 коротких пар, чтобы увидеть вашу совместимость, двойную диаграмму и общие профессии!",
+    useSavedBtn: "Сравнить с моим прошлым результатом",
+    clearFriendBtn: "Убрать сравнение",
+    compatTitle: (name) => `Совместимость с пользователем «${name}»`,
+    compatHigh: "Очень похожий склад ума — вам будет легко учиться и делать совместные проекты!",
+    compatMid: "Отличный баланс: у вас есть общие интересы и сильные стороны, которые дополняют друг друга.",
+    compatDiff: "Совсем разные суперсилы — в одной команде вы сможете закрыть противоположные задачи!",
+    sharedTitle: "Общие профессии для вас двоих",
+    shareTitle: "Сравнить результат с другом",
+    shareSub: "Отправь ссылку другу — после теста он увидит вашу двойную диаграмму и общие специальности.",
+    namePlaceholder: "Твоё имя (необязательно)",
+    copyLinkBtn: "Скопировать ссылку",
+    copiedBtn: "Ссылка скопирована!",
+  },
+  kk: {
+    friendDefault: "Досың",
+    youLabel: "Сен",
+    bannerTitle: (name, lead) => `${name} тест нәтижесімен бөлісті (${lead})`,
+    bannerSub: "Сәйкестік пайызын, қос диаграмманы және ортақ мамандықтарды көру үшін тесттен өт!",
+    useSavedBtn: "Алдыңғы нәтижеммен салыстыру",
+    clearFriendBtn: "Салыстыруды өшіру",
+    compatTitle: (name) => `«${name}» профилімен сәйкестік`,
+    compatHigh: "Ойлау жүйелерің өте ұқсас — бірге оқу және жоба жасау оңай болады!",
+    compatMid: "Тамаша теңгерім: ортақ қызығушылықтар да, бір-бірін толықтыратын қырлар да бар.",
+    compatDiff: "Мүлде бөлек қабілеттер — бір командада түрлі міндеттерді оңай жаба аласыңдар!",
+    sharedTitle: "Екеуіңе ортақ мамандықтар",
+    shareTitle: "Нәтижені досыңмен салыстыру",
+    shareSub: "Сілтемені досыңа жібер — ол тест тапсырып, екеуіңнің қос диаграммаңды көреді.",
+    namePlaceholder: "Есімің (міндетті емес)",
+    copyLinkBtn: "Сілтемені көшіру",
+    copiedBtn: "Сілтеме көшірілді!",
+  },
+  en: {
+    friendDefault: "Friend",
+    youLabel: "You",
+    bannerTitle: (name, lead) => `${name} shared their career test (${lead})`,
+    bannerSub: "Complete the 20 quick pairs to see your compatibility score, overlaid chart, and shared professions!",
+    useSavedBtn: "Compare with my saved result",
+    clearFriendBtn: "Clear comparison",
+    compatTitle: (name) => `Profile match with ${name}`,
+    compatHigh: "Very similar mindset — you’d thrive studying or building projects together!",
+    compatMid: "Great balance: shared interests plus complementary strengths.",
+    compatDiff: "Complementary superpowers — together you cover completely different roles on a team!",
+    sharedTitle: "Best shared professions for both of you",
+    shareTitle: "Compare results with a friend",
+    shareSub: "Send a link to a friend — once they take the test, you’ll see an overlaid chart and shared careers.",
+    namePlaceholder: "Your name (optional)",
+    copyLinkBtn: "Copy compare link",
+    copiedBtn: "Link copied!",
+  },
+};
+
+function parseCompareSearch(search: string, defaultName: string): FriendProfile | null {
+  try {
+    const params = new URLSearchParams(search);
+    const raw = params.get("compare");
+    if (!raw) return null;
+    const nums = raw.split("-").map((x) => Number(x));
+    if (nums.length !== KLIMOV_KEYS.length || nums.some((n) => !Number.isFinite(n) || n < 0 || n > KLIMOV_MAX)) {
+      return null;
+    }
+    const scores = {} as Record<KlimovType, number>;
+    KLIMOV_KEYS.forEach((k, i) => {
+      scores[k] = Math.round(nums[i]);
+    });
+    const name = (params.get("from") ?? "").trim().slice(0, 24) || defaultName;
+    return { scores, name };
+  } catch {
+    return null;
+  }
+}
+
+function klimovSimilarity(a: Record<KlimovType, number>, b: Record<KlimovType, number>): number {
+  const maxDiff = KLIMOV_KEYS.length * KLIMOV_MAX;
+  const totalDiff = KLIMOV_KEYS.reduce((acc, k) => acc + Math.abs(a[k] - b[k]), 0);
+  return Math.max(0, Math.min(100, Math.round((1 - totalDiff / maxDiff) * 100)));
+}
 
 /** Картинка к паре: слева занятие «А», справа — «Б» */
 const questionImage = (step: number) => `/test/q${String(step + 1).padStart(2, "0")}.svg`;
@@ -241,13 +350,46 @@ function drawWrapped(
 
 export function CareerTest() {
   const { lang, t } = useI18n();
+  const cc = COMPARE_COPY[lang];
   const [answers, setAnswers] = useState<number[]>([]);
   const [step, setStep] = useState(0);
   const [exporting, setExporting] = useState(false);
   const [hover, setHover] = useState<{ step: number; side: number } | null>(null);
+  const [friend, setFriend] = useState<FriendProfile | null>(null);
+  const [savedAnswers, setSavedAnswers] = useState<number[] | null>(null);
+  const [shareName, setShareName] = useState("");
+  const [copied, setCopied] = useState(false);
   const hoverSide = hover?.step === step ? hover.side : null;
   const setHoverSide = (side: number | null) => setHover(side === null ? null : { step, side });
   const done = answers.length === TOTAL && step >= TOTAL;
+
+  // Читаем ?compare= из URL и прошлый результат из localStorage после гидрации
+  useEffect(() => {
+    const parsed = parseCompareSearch(window.location.search, COMPARE_COPY[lang].friendDefault);
+    /* eslint-disable react-hooks/set-state-in-effect -- чтение URL-параметров и localStorage после гидрации */
+    if (parsed) setFriend(parsed);
+    try {
+      const raw = localStorage.getItem(LAST_RESULT_KEY);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length === TOTAL && arr.every((x) => x === 0 || x === 1)) {
+          setSavedAnswers(arr);
+        }
+      }
+    } catch {}
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [lang]);
+
+  // Сохраняем завершённый результат в localStorage
+  useEffect(() => {
+    if (!done) return;
+    try {
+      localStorage.setItem(LAST_RESULT_KEY, JSON.stringify(answers));
+      /* eslint-disable react-hooks/set-state-in-effect -- синхронизация сохранённого результата */
+      setSavedAnswers(answers);
+      /* eslint-enable react-hooks/set-state-in-effect */
+    } catch {}
+  }, [done, answers]);
 
   const result = useMemo(() => {
     if (!done) return null;
@@ -298,8 +440,41 @@ export function CareerTest() {
 
   if (!done || !result) {
     const q = questions[step];
+    const friendLead = friend
+      ? KLIMOV_KEYS.map((k) => [k, friend.scores[k]] as const).sort((a, b) => b[1] - a[1])[0][0]
+      : null;
     return (
-      <div className="mx-auto max-w-3xl rounded-3xl border border-line bg-card p-5 sm:p-8">
+      <div className="mx-auto max-w-3xl space-y-4">
+        {friend && friendLead && (
+          <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="font-semibold">
+                {cc.bannerTitle(friend.name, klimovTypes[friendLead].name)}
+              </div>
+              <button
+                type="button"
+                onClick={() => setFriend(null)}
+                className="text-xs text-muted underline hover:text-foreground"
+              >
+                {cc.clearFriendBtn}
+              </button>
+            </div>
+            <p className="mt-1 text-muted">{cc.bannerSub}</p>
+            {savedAnswers && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAnswers(savedAnswers);
+                  setStep(TOTAL);
+                }}
+                className="mt-3 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90"
+              >
+                {cc.useSavedBtn}
+              </button>
+            )}
+          </div>
+        )}
+        <div className="rounded-3xl border border-line bg-card p-5 sm:p-8">
         <div className="flex items-center justify-between text-sm text-muted">
           <span>{t.test.pairOf(step + 1, TOTAL)}</span>
           {step > 0 && (
@@ -371,6 +546,7 @@ export function CareerTest() {
           <div className="order-2 -my-1 flex items-center justify-center text-sm font-semibold text-muted sm:my-0">{t.test.or}</div>
         </div>
         <p className="mt-5 hidden text-center text-xs text-muted sm:block">{t.test.keysHint}</p>
+        </div>
       </div>
     );
   }
@@ -398,6 +574,41 @@ export function CareerTest() {
     }
   }
 
+  async function handleCopyCompareLink() {
+    if (!result) return;
+    const code = KLIMOV_KEYS.map((k) => result.scores[k]).join("-");
+    const url = new URL("/test", window.location.origin);
+    url.searchParams.set("compare", code);
+    if (shareName.trim()) url.searchParams.set("from", shareName.trim().slice(0, 24));
+    try {
+      await navigator.clipboard.writeText(url.toString());
+    } catch {
+      const inp = document.createElement("input");
+      inp.value = url.toString();
+      document.body.appendChild(inp);
+      inp.select();
+      document.execCommand("copy");
+      inp.remove();
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+  }
+
+  const friendCompat = friend ? klimovSimilarity(result.scores, friend.scores) : null;
+  const sharedProfessions = friend
+    ? matchByKlimov(
+        KLIMOV_KEYS.reduce(
+          (acc, k) => {
+            acc[k] = (result.scores[k] + friend.scores[k]) / 2;
+            return acc;
+          },
+          {} as Record<KlimovType, number>,
+        ),
+      )
+        .slice(0, 4)
+        .map((m) => ({ ...m, p: localizeProfession(m.p, lang) }))
+    : [];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -417,10 +628,53 @@ export function CareerTest() {
         </div>
       </div>
 
+      {friend && friendCompat !== null && (
+        <section className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-sm font-semibold">{cc.compatTitle(friend.name)}</div>
+              <p className="mt-1 text-sm text-muted">
+                {friendCompat >= 75 ? cc.compatHigh : friendCompat >= 50 ? cc.compatMid : cc.compatDiff}
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="rounded-2xl bg-card px-4 py-2 text-2xl font-extrabold text-amber-600 dark:text-amber-400">
+                {friendCompat}%
+              </span>
+              <button
+                type="button"
+                onClick={() => setFriend(null)}
+                className="text-xs text-muted underline hover:text-foreground"
+              >
+                {cc.clearFriendBtn}
+              </button>
+            </div>
+          </div>
+
+          {sharedProfessions.length > 0 && (
+            <div className="mt-4">
+              <div className="text-xs font-semibold uppercase tracking-wide text-muted">{cc.sharedTitle}</div>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {sharedProfessions.map(({ p, match }) => (
+                  <Link
+                    key={p.slug}
+                    href={`/professions/${p.slug}`}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2 text-sm transition hover:border-accent"
+                  >
+                    <span className="truncate font-medium">{p.name}</span>
+                    <span className="shrink-0 font-semibold text-accent">{match}%</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="min-w-0 rounded-2xl border border-line bg-card p-4 sm:p-5">
           <h2 className="font-semibold">{t.test.inclinationsTitle}</h2>
-          <Radar scores={result.scores} />
+          <Radar scores={result.scores} friendScores={friend?.scores} friendName={friend?.name} youLabel={cc.youLabel} />
           <div className="mt-4 space-y-3">
             {sorted.map(([k, s]) => (
               <div key={k}>
@@ -503,6 +757,28 @@ export function CareerTest() {
             </ul>
           </div>
 
+          <div className="rounded-xl border border-line bg-background p-4 text-sm">
+            <h3 className="font-semibold">{cc.shareTitle}</h3>
+            <p className="mt-1 text-xs text-muted">{cc.shareSub}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <input
+                type="text"
+                value={shareName}
+                onChange={(e) => setShareName(e.target.value)}
+                placeholder={cc.namePlaceholder}
+                maxLength={24}
+                className="min-w-0 flex-1 rounded-xl border border-line bg-card px-3 py-2 text-sm outline-none focus:border-accent"
+              />
+              <button
+                type="button"
+                onClick={handleCopyCompareLink}
+                className="shrink-0 rounded-xl bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
+              >
+                {copied ? cc.copiedBtn : cc.copyLinkBtn}
+              </button>
+            </div>
+          </div>
+
           <div className="rounded-xl bg-accent-soft p-4 text-sm">
             <h3 className="font-semibold">{t.test.nextStepsTitle}</h3>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-muted">
@@ -560,8 +836,18 @@ function Option({
   );
 }
 
-/** Пятиугольная диаграмма склонностей */
-function Radar({ scores }: { scores: Record<KlimovType, number> }) {
+/** Пятиугольная диаграмма склонностей (поддерживает наложение профиля друга) */
+function Radar({
+  scores,
+  friendScores,
+  friendName,
+  youLabel,
+}: {
+  scores: Record<KlimovType, number>;
+  friendScores?: Record<KlimovType, number>;
+  friendName?: string;
+  youLabel: string;
+}) {
   const { lang, t } = useI18n();
   const [hover, setHover] = useState<KlimovType | null>(null);
   const klimovTypes = KLIMOV_TYPES_I18N[lang];
@@ -576,57 +862,83 @@ function Radar({ scores }: { scores: Record<KlimovType, number> }) {
 
   return (
     <div className="mt-4 flex flex-col items-center gap-3 sm:flex-row">
-      <svg viewBox="0 0 220 220" className="w-full max-w-[16rem] shrink-0">
-        {[0.25, 0.5, 0.75, 1].map((r) => (
-          <polygon key={r} points={poly(() => r)} fill="none" stroke="var(--line)" />
-        ))}
-        {KLIMOV_KEYS.map((_, i) => {
-          const [x, y] = pt(i, 1);
-          return <line key={i} x1={C} y1={C} x2={x} y2={y} stroke="var(--line)" />;
-        })}
-        <polygon
-          points={poly((i) => Math.max(0.04, scores[KLIMOV_KEYS[i]] / KLIMOV_MAX))}
-          fill="var(--accent)"
-          fillOpacity={0.25}
-          stroke="var(--accent)"
-          strokeWidth={2}
-          strokeLinejoin="round"
-          className="pop"
-          style={{ transformOrigin: `${C}px ${C}px` }}
-        />
-        {KLIMOV_KEYS.map((k, i) => {
-          const [x, y] = pt(i, Math.max(0.04, scores[k] / KLIMOV_MAX));
-          const [lx, ly] = pt(i, 1.2);
-          return (
-            <g
-              key={k}
-              onMouseEnter={() => setHover(k)}
-              onMouseLeave={() => setHover(null)}
-              onClick={() => setHover(hover === k ? null : k)}
-              className="cursor-pointer"
-            >
-              <circle cx={x} cy={y} r={hover === k ? 7 : 5} fill={KLIMOV_THEME[k].from} stroke="var(--card)" strokeWidth={2} />
-              <text
-                x={lx}
-                y={ly}
-                textAnchor="middle"
-                dominantBaseline="middle"
-                fontSize={10}
-                fontWeight={hover === k ? 700 : 500}
-                fill="var(--foreground)"
+      <div className="flex w-full max-w-[17rem] shrink-0 flex-col items-center">
+        <svg viewBox="-18 -6 256 232" className="w-full">
+          {[0.25, 0.5, 0.75, 1].map((r) => (
+            <polygon key={r} points={poly(() => r)} fill="none" stroke="var(--line)" />
+          ))}
+          {KLIMOV_KEYS.map((_, i) => {
+            const [x, y] = pt(i, 1);
+            return <line key={i} x1={C} y1={C} x2={x} y2={y} stroke="var(--line)" />;
+          })}
+          {friendScores && (
+            <polygon
+              points={poly((i) => Math.max(0.04, friendScores[KLIMOV_KEYS[i]] / KLIMOV_MAX))}
+              fill="#f59e0b"
+              fillOpacity={0.18}
+              stroke="#f59e0b"
+              strokeWidth={2}
+              strokeDasharray="4 3"
+              strokeLinejoin="round"
+            />
+          )}
+          <polygon
+            points={poly((i) => Math.max(0.04, scores[KLIMOV_KEYS[i]] / KLIMOV_MAX))}
+            fill="var(--accent)"
+            fillOpacity={0.25}
+            stroke="var(--accent)"
+            strokeWidth={2}
+            strokeLinejoin="round"
+            className="pop"
+            style={{ transformOrigin: `${C}px ${C}px` }}
+          />
+          {KLIMOV_KEYS.map((k, i) => {
+            const [x, y] = pt(i, Math.max(0.04, scores[k] / KLIMOV_MAX));
+            const [lx, ly] = pt(i, 1.2);
+            return (
+              <g
+                key={k}
+                onMouseEnter={() => setHover(k)}
+                onMouseLeave={() => setHover(null)}
+                onClick={() => setHover(hover === k ? null : k)}
+                className="cursor-pointer"
               >
-                {klimovTypes[k].short}
-              </text>
-              <circle cx={lx} cy={ly} r={18} fill="transparent" />
-            </g>
-          );
-        })}
-      </svg>
+                <circle cx={x} cy={y} r={hover === k ? 7 : 5} fill={KLIMOV_THEME[k].from} stroke="var(--card)" strokeWidth={2} />
+                <text
+                  x={lx}
+                  y={ly}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fontSize={10}
+                  fontWeight={hover === k ? 700 : 500}
+                  fill="var(--foreground)"
+                >
+                  {klimovTypes[k].short}
+                </text>
+                <circle cx={lx} cy={ly} r={18} fill="transparent" />
+              </g>
+            );
+          })}
+        </svg>
+        {friendScores && (
+          <div className="mt-1 flex items-center gap-4 text-xs text-muted">
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-accent" />
+              {youLabel}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
+              {friendName}
+            </span>
+          </div>
+        )}
+      </div>
       <div className="min-h-[5rem] flex-1 text-sm">
         {h && hover ? (
           <div key={hover} className="fade-up">
             <div className="font-semibold" style={{ color: textColor(KLIMOV_THEME[hover]) }}>
               {h.name}: {t.test.ofMax(scores[hover], KLIMOV_MAX)}
+              {friendScores ? ` · ${friendName}: ${friendScores[hover]}` : ""}
             </div>
             <p className="mt-1 text-muted">{h.about}</p>
           </div>

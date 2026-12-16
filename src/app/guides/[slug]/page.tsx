@@ -37,12 +37,27 @@ export default async function GuideDetailPage({ params }: PageProps<"/guides/[sl
     dateModified: g.updatedAt,
     inLanguage: "ru",
     author: { "@type": "Organization", name: "Атлас профессий", url: "https://www.profatlas.me" },
-    publisher: { "@type": "Organization", name: "Атлас профессий", url: "https://www.profatlas.me" },
+    publisher: {
+      "@type": "Organization",
+      name: "Атлас профессий",
+      url: "https://www.profatlas.me",
+      logo: { "@type": "ImageObject", url: "https://www.profatlas.me/icon-512.png" },
+    },
     mainEntityOfPage: `https://www.profatlas.me/guides/${g.slug}`,
+  };
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Атлас профессий", item: "https://www.profatlas.me/" },
+      { "@type": "ListItem", position: 2, name: "Гид абитуриента", item: "https://www.profatlas.me/guides" },
+      { "@type": "ListItem", position: 3, name: g.title, item: `https://www.profatlas.me/guides/${g.slug}` },
+    ],
   };
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
       <GuideArticleView guide={g} />
     </>
   );
