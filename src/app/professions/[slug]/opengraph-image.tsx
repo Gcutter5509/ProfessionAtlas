@@ -63,6 +63,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           <div style={{ display: "flex", gap: 18 }}>
             <div
               style={{
+                display: "flex",
                 padding: "12px 24px",
                 borderRadius: 16,
                 background: "rgba(0,0,0,0.22)",
@@ -70,10 +71,11 @@ export default async function Image({ params }: { params: Promise<{ slug: string
                 fontWeight: 700,
               }}
             >
-              Учиться: {formatStudy(p.study.years)}
+              {`Учиться: ${formatStudy(p.study.years)}`}
             </div>
             <div
               style={{
+                display: "flex",
                 padding: "12px 24px",
                 borderRadius: 16,
                 background: "rgba(0,0,0,0.22)",
@@ -81,7 +83,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
                 fontWeight: 700,
               }}
             >
-              ЕНТ: {p.ent}
+              {`ЕНТ: ${p.ent}`}
             </div>
           </div>
         )}
